@@ -1,9 +1,14 @@
 /* Offline support for the backup site: page first from the network (so updates arrive),
    everything else (PDFs, recordings) from the device copy. Recordings answer Range requests,
    which Safari's audio player needs. */
-var CACHE = "pcap-offline-v1";
+var CACHE = "pcap-offline-v2";
 self.addEventListener("install", function (e) { self.skipWaiting(); });
-self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
+self.addEventListener("activate", function (e) {
+  /* drop older offline copies once this version is active */
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k.indexOf("pcap-offline-") === 0 && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
 
 function rangeResponse(req, res) {
   var range = req.headers.get("range");
