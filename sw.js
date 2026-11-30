@@ -34,7 +34,8 @@ function rangeResponse(req, res) {
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
-  var isPage = req.mode === "navigate" || /\/(index\.html)?$/.test(new URL(req.url).pathname);
+  /* only the app page itself (not a PDF opened in a new tab) is network-first and stored as index.html */
+  var isPage = /\/(index\.html)?$/.test(new URL(req.url).pathname);
   if (isPage) {
     e.respondWith(fetch(req).then(function (r) {
       if (r.ok) { var copy = r.clone(); caches.open(CACHE).then(function (c) { c.put("index.html", copy); }); }
