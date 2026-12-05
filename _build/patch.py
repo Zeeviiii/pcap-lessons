@@ -1,0 +1,510 @@
+# Applies the English-interface mode and the mastered-questions archive to the app code.
+import json, re, sys
+
+src = open('/home/claude/work/code.js', encoding='utf-8').read()
+count = 0
+
+
+def R(old, new, n=1):
+    """Replace exactly n occurrences of old (fails loudly otherwise)."""
+    global src, count
+    c = src.count(old)
+    if c != n:
+        sys.exit('expected %d, found %d:\n%s' % (n, c, old))
+    src = src.replace(old, new)
+    count += 1
+
+
+# ---------- state: the interface language is part of the synced progress ----------
+R('var o={done:{},bad:{},exams:[],t:0,rev:{},last:{},mast:{},seen:{},at:{},pv:{},reset:0,fav:{}};',
+  'var o={done:{},bad:{},exams:[],t:0,rev:{},last:{},mast:{},seen:{},at:{},pv:{},reset:0,fav:{},ui:null};')
+R('''  if(isObj(x.fav))for(var u in x.fav){var fv=x.fav[u];if(isObj(fv)&&typeof fv.t==="number"&&isFinite(fv.t))o.fav[u]={on:!!fv.on,t:fv.t};}
+  return o;''',
+  '''  if(isObj(x.fav))for(var u in x.fav){var fv=x.fav[u];if(isObj(fv)&&typeof fv.t==="number"&&isFinite(fv.t))o.fav[u]={on:!!fv.on,t:fv.t};}
+  /* ui={v:"en"|"he",t}: the interface language, synced like progress; the later choice wins */
+  if(isObj(x.ui)&&(x.ui.v==="en"||x.ui.v==="he")&&typeof x.ui.t==="number"&&isFinite(x.ui.t))o.ui={v:x.ui.v,t:x.ui.t};
+  return o;''')
+R('''  [a.fav,b.fav].forEach(function(m){''',
+  '''  /* the interface language: the later choice wins; a reset never clears it */
+  [a.ui,b.ui].forEach(function(u){if(u&&(!out.ui||u.t>out.ui.t))out.ui={v:u.v,t:u.t};});
+  [a.fav,b.fav].forEach(function(m){''')
+
+# ---------- language helpers ----------
+R('''function touch(id){S.at[id]=Date.now();}''',
+  '''function touch(id){S.at[id]=Date.now();}
+/* English interface: every word on screen in English, so no Hebrew shows (for studying abroad) */
+var EN_MAP=/*ENMAP*/;
+function EN(){return !!(S.ui&&S.ui.v==="en");}
+function T(he,en){return EN()?en:he;}
+function X(s){return EN()&&s&&EN_MAP[s]!=null?EN_MAP[s]:s;}
+function setUiLang(v){S.ui={v:v,t:Date.now()};save();}
+function applyLang(){
+  var en=EN(),d=document.documentElement;
+  d.lang=en?"en":"he";d.dir=en?"ltr":"rtl";
+  document.title="PCAP Lessons";
+}''')
+
+# first paint waits for the synced copy (max 2.5s) when this device has no language saved, so an English
+# interface never flashes Hebrew on a phone whose storage was cleared
+R('''          if(JSON.stringify(S)!==before&&view==="home")home();
+        }else if(S.t){pushRemote();}''',
+  '''          if(JSON.stringify(S)!==before&&view==="home"&&BOOTED)home();
+        }else if(S.t){pushRemote();}
+        boot();''')
+R('''    }).catch(function(){syncFail++;if(++tries<4)setTimeout(function(){start(db,user);},5000*tries);});''',
+  '''    }).catch(function(){syncFail++;boot();if(++tries<4)setTimeout(function(){start(db,user);},5000*tries);});''')
+R('''  try{Promise.all([claude.use("db"),claude.use("user")]).then(function(r){
+    if(r[0]&&r[1])start(r[0],r[1]);
+  }).catch(function(){});}catch(e){}''',
+  '''  try{Promise.all([claude.use("db"),claude.use("user")]).then(function(r){
+    if(r[0]&&r[1])start(r[0],r[1]);else boot();
+  }).catch(function(){boot();});}catch(e){boot();}''')
+
+# ---------- review timing text ----------
+R('''  if(dd<=0)return "היום ב-"+hm;
+  if(dd===1)return "מחר ב-"+hm;
+  return "בעוד "+dd+" ימים ("+due.getDate()+"/"+(due.getMonth()+1)+")";''',
+  '''  if(dd<=0)return T("היום ב-"+hm,"today at "+hm);
+  if(dd===1)return T("מחר ב-"+hm,"tomorrow at "+hm);
+  return T("בעוד "+dd+" ימים ("+due.getDate()+"/"+(due.getMonth()+1)+")","in "+dd+" days ("+due.getDate()+"/"+(due.getMonth()+1)+")");''')
+
+# ---------- stars ----------
+R('''b.setAttribute("aria-label",(on?"הסר משמורים: ":"שמור: ")+L.t);''',
+  '''b.setAttribute("aria-label",(on?T("הסר משמורים: ","Unsave: "):T("שמור: ","Save: "))+X(L.t));''')
+
+# ---------- helpers ----------
+R('''function lessonName(L){return L.practice?L.t:"שיעור "+L.n+": "+L.t;}''',
+  '''function lessonName(L){return L.practice?X(L.t):T("שיעור ","Lesson ")+L.n+": "+X(L.t);}''')
+R('''function pickChip(it){return kOf(it)>1?txt("span","chip","בחר "+kOf(it)):null;}''',
+  '''function pickChip(it){return kOf(it)>1?txt("span","chip",T("בחר ","Select ")+kOf(it)):null;}''')
+R('''function clearApp(){app.innerHTML="";app.className="wrap v-"+view;}''',
+  '''function clearApp(){applyLang();app.innerHTML="";app.className="wrap v-"+view;}''')
+
+# ---------- clock ----------
+R('''  try{day=d.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long"});
+    tm=d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",hour12:false});}''',
+  '''  var loc=EN()?"en-GB":"he-IL";
+  try{day=d.toLocaleDateString(loc,{weekday:"long",day:"numeric",month:"long"});
+    tm=d.toLocaleTimeString(loc,{hour:"2-digit",minute:"2-digit",hour12:false});}''')
+
+# ---------- home ----------
+R('''  var ck=el("div","clock");ck.setAttribute("aria-live","off");head.appendChild(ck);paintClock(ck);
+  head.appendChild(txt("h1","","שיעורים קצרים למבחן PCAP-31-04"));
+  head.appendChild(txt("p","muted","כל שיעור: הסבר, ואחריו שאלות עם רמזים. בלי זמן ובלי לחץ. ההתקדמות נשמרת."));''',
+  '''  var ck=el("div","clock");ck.setAttribute("aria-live","off");head.appendChild(ck);paintClock(ck);
+  /* one tap switches the whole interface; the choice is saved with the progress, on every device */
+  var lt=txt("button","uilang",EN()?"HE":"English");
+  lt.setAttribute("aria-label",EN()?"Switch the interface to Hebrew":"להחליף את כל הממשק לאנגלית");
+  lt.onclick=function(){setUiLang(EN()?"he":"en");home();};
+  var hrow=el("div","hrow");hrow.appendChild(txt("h1","",T("שיעורים קצרים למבחן PCAP-31-04","Short lessons for the PCAP-31-04 exam")));hrow.appendChild(lt);head.appendChild(hrow);
+  head.appendChild(txt("p","muted",T("כל שיעור: הסבר, ואחריו שאלות עם רמזים. בלי זמן ובלי לחץ. ההתקדמות נשמרת.","Each lesson: an explanation, then questions with hints. No timer, no pressure. Your progress is saved.")));''')
+R('''  head.appendChild(txt("p","muted",d+" מתוך "+TOTAL+" שאלות הושלמו"));''',
+  '''  head.appendChild(txt("p","muted",T(d+" מתוך "+TOTAL+" שאלות הושלמו",d+" of "+TOTAL+" questions done")));''')
+R('''  if(next){var b=txt("button","btn",(d?"המשך מאיפה שעצרת":"להתחיל")+" ("+(LESSONS[next[0]].practice?LESSONS[next[0]].t:"שיעור "+(next[0]+1))+")");''',
+  '''  if(next){var b=txt("button","btn",(d?T("המשך מאיפה שעצרת","Continue where you stopped"):T("להתחיל","Start"))+" ("+(LESSONS[next[0]].practice?X(LESSONS[next[0]].t):T("שיעור ","Lesson ")+(next[0]+1))+")");''')
+R('''  var dy=txt("button","btn alt","10 דקות היום: 5 שאלות");''',
+  '''  var dy=txt("button","btn alt",T("10 דקות היום: 5 שאלות","10 minutes today: 5 questions"));''')
+R('''  if(due.length){var r=txt("button","btn alt","חזרה על טעויות ("+due.length+" להיום)");''',
+  '''  if(due.length){var r=txt("button","btn alt",T("חזרה על טעויות ("+due.length+" להיום)","Review mistakes ("+due.length+" for today)"));''')
+R('''    var fc=el("div","card favs");fc.appendChild(txt("h2","","⭐ השיעורים השמורים שלי"));''',
+  '''    var fc=el("div","card favs");fc.appendChild(txt("h2","",T("⭐ השיעורים השמורים שלי","⭐ My saved lessons")));''')
+R('''      fb.appendChild(txt("b","",L.practice?"סט":"שיעור "+L.n));fb.appendChild(txt("span","",L.practice?L.t.replace("תרגול בסגנון המבחן: ",""):L.t.replace(/^[^:]+:\\s*/,"")));
+      fb.setAttribute("aria-label",(L.practice?"":"שיעור "+L.n+": ")+L.t);''',
+  '''      fb.appendChild(txt("b","",L.practice?T("סט","Set"):T("שיעור ","Lesson ")+L.n));fb.appendChild(txt("span","",L.practice?X(L.t).replace("תרגול בסגנון המבחן: ","").replace("Exam-style practice: ",""):X(L.t).replace(/^[^:]+:\\s*/,"")));
+      fb.setAttribute("aria-label",lessonName(L));''')
+R('''    if(fv.length>MAXF){var more=txt("button","btn alt favmore","הצג הכל ("+fv.length+")");
+      more.onclick=function(){favOpen=!favOpen;Array.prototype.forEach.call(fg.children,function(x,k){if(k>=MAXF)x.hidden=!favOpen;});more.textContent=favOpen?"הצג פחות":"הצג הכל ("+fv.length+")";};''',
+  '''    if(fv.length>MAXF){var more=txt("button","btn alt favmore",T("הצג הכל (","Show all (")+fv.length+")");
+      more.onclick=function(){favOpen=!favOpen;Array.prototype.forEach.call(fg.children,function(x,k){if(k>=MAXF)x.hidden=!favOpen;});more.textContent=favOpen?T("הצג פחות","Show less"):T("הצג הכל (","Show all (")+fv.length+")";};''')
+R('''  if(bad.length&&!due.length)app.appendChild(txt("p","muted center",bad.length+" טעויות מתוזמנות לחזרה. הבאה: "+nextDueText()+"."));''',
+  '''  if(bad.length&&!due.length)app.appendChild(txt("p","muted center",T(bad.length+" טעויות מתוזמנות לחזרה. הבאה: "+nextDueText()+".",bad.length+" mistakes scheduled for review. Next: "+nextDueText()+".")));''')
+R('''  sc.appendChild(txt("h2","","איפה אני עומד"));
+  var pct=Math.round(st.est*100);
+  sc.appendChild(txt("p","muted","הערכת ציון לפי מה שתרגלת: "+pct+"% (הרף 72%). זו הערכה גסה, לפי הניסיון הראשון בכל שאלה."));
+  sc.appendChild(txt("p","muted","שאלות שאתה שולט בהן (5 תשובות נכונות ברצף): "+masteredCount()+" מתוך "+TOTAL+". הן כבר לא חוזרות ב-10 הדקות."));''',
+  '''  sc.appendChild(txt("h2","",T("איפה אני עומד","Where I stand")));
+  var pct=Math.round(st.est*100);
+  sc.appendChild(txt("p","muted",T("הערכת ציון לפי מה שתרגלת: "+pct+"% (הרף 72%). זו הערכה גסה, לפי הניסיון הראשון בכל שאלה.","Estimated score from what you practiced: "+pct+"% (pass mark 72%). A rough estimate, based on the first try at each question.")));
+  sc.appendChild(txt("p","muted",T("שאלות שאתה שולט בהן (5 תשובות נכונות ברצף): "+masteredCount()+" מתוך "+TOTAL+". הן כבר לא חוזרות ב-10 הדקות.","Questions you have mastered (5 right answers in a row): "+masteredCount()+" of "+TOTAL+". They no longer come back in the 10 minutes.")));''')
+R('''    row.appendChild(txt("span","",r.sec.name));
+    row.appendChild(txt("span","pill"+(r.seen&&r.acc>=0.72?" done":""),r.seen?Math.round(r.acc*100)+"% נכון · תורגל "+r.seen+"/"+r.tot:"עוד לא תורגל"));''',
+  '''    row.appendChild(txt("span","",X(r.sec.name)));
+    row.appendChild(txt("span","pill"+(r.seen&&r.acc>=0.72?" done":""),r.seen?Math.round(r.acc*100)+T("% נכון · תורגל ","% right · practiced ")+r.seen+"/"+r.tot:T("עוד לא תורגל","Not practiced yet")));''')
+R('''  if(rec){var rb=txt("button","btn alt","מומלץ עכשיו: "+(rec.practice?rec.t:"שיעור "+rec.n));''',
+  '''  if(rec){var rb=txt("button","btn alt",T("מומלץ עכשיו: ","Recommended now: ")+(rec.practice?X(rec.t):T("שיעור ","Lesson ")+rec.n));''')
+R('''  ex.appendChild(txt("h2","","מבחן מדמה"));
+  ex.appendChild(txt("p","muted","42 שאלות לפי החלוקה של המבחן האמיתי, 65 דקות, בלי רמזים. התשובות מוצגות רק בסוף. רף מעבר 72%."));''',
+  '''  ex.appendChild(txt("h2","",T("מבחן מדמה","Mock exam")));
+  ex.appendChild(txt("p","muted",T("42 שאלות לפי החלוקה של המבחן האמיתי, 65 דקות, בלי רמזים. התשובות מוצגות רק בסוף. רף מעבר 72%.","42 questions split like the real exam, 65 minutes, no hints. The answers are shown only at the end. Pass mark 72%.")));''')
+R('''    var rb2=txt("button","btn",mins?"להמשיך את המבחן הפתוח (נשארו "+mins+" דקות)":"המבחן הפתוח נגמר: לתוצאה");''',
+  '''    var rb2=txt("button","btn",mins?T("להמשיך את המבחן הפתוח (נשארו "+mins+" דקות)","Continue the open exam ("+mins+" minutes left)"):T("המבחן הפתוח נגמר: לתוצאה","The open exam has ended: see the result"));''')
+R('''  var eb=txt("button","btn alt",open?"מבחן חדש במקום הפתוח":"להתחיל מבחן מדמה");eb.onclick=open?function(){confirmTap(eb,"לחץ שוב: המבחן הפתוח יימחק",startExam);}:startExam;''',
+  '''  var eb=txt("button","btn alt",open?T("מבחן חדש במקום הפתוח","A new exam instead of the open one"):T("להתחיל מבחן מדמה","Start a mock exam"));eb.onclick=open?function(){confirmTap(eb,T("לחץ שוב: המבחן הפתוח יימחק","Tap again: the open exam will be deleted"),startExam);}:startExam;''')
+R('''      h.appendChild(txt("div","muted",rr.d+": "+rr.s+"/"+rr.n+" ("+Math.round(rr.s/rr.n*100)+"%) "+(rr.s>=Math.ceil(rr.n*0.72)?"עברת":"לא עברת")));''',
+  '''      h.appendChild(txt("div","muted",rr.d+": "+rr.s+"/"+rr.n+" ("+Math.round(rr.s/rr.n*100)+"%) "+(rr.s>=Math.ceil(rr.n*0.72)?T("עברת","passed"):T("לא עברת","not passed"))));''')
+# the exam-English card and its Hebrew dictionary exist only in the Hebrew interface
+R('''  var ec=el("div","card half");
+  ec.appendChild(txt("h2","","אנגלית של המבחן"));''',
+  '''  var ec=el("div","card half");ec.hidden=EN();
+  ec.appendChild(txt("h2","","אנגלית של המבחן"));''')
+R('''    sh.appendChild(txt("h2","",sec.name));
+    sh.appendChild(txt("span","pill",sec.w+" מהמבחן · "+dn+"/"+tt));''',
+  '''    sh.appendChild(txt("h2","",X(sec.name)));
+    sh.appendChild(txt("span","pill",sec.w+T(" מהמבחן · "," of the exam · ")+dn+"/"+tt));''')
+R('''      var t=el("div","t");t.appendChild(txt("div","","שיעור "+L.n+": "+L.t));
+      t.appendChild(txt("div","s",L.items.length+" שאלות"));
+      b.appendChild(t);
+      b.appendChild(txt("span","pill"+(full?" done":""),full?"הושלם":n+"/"+L.items.length));''',
+  '''      var t=el("div","t");t.appendChild(txt("div","",lessonName(L)));
+      t.appendChild(txt("div","s",L.items.length+T(" שאלות"," questions")));
+      b.appendChild(t);
+      b.appendChild(txt("span","pill"+(full?" done":""),full?T("הושלם","Done"):n+"/"+L.items.length));''')
+# the lesson PDFs are in Hebrew: not offered in the English interface
+R('''      if(PDFS[L.id])row.appendChild(pdfControl(L,"PDF"));''',
+  '''      if(PDFS[L.id]&&!EN())row.appendChild(pdfControl(L,"PDF"));''')
+R('''      pb.appendChild(txt("div","s","תרגול בסגנון המבחן"));''',
+  '''      pb.appendChild(txt("div","s",T("תרגול בסגנון המבחן","Exam-style practice")));''')
+R('''        b.appendChild(txt("span","","סט "+(k+1)));''',
+  '''        b.appendChild(txt("span","",T("סט ","Set ")+(k+1)));''')
+R('''        b.setAttribute("aria-label",L.t+", "+n+" מתוך "+L.items.length);''',
+  '''        b.setAttribute("aria-label",X(L.t)+", "+n+T(" מתוך "," of ")+L.items.length);''')
+# the quiz summary is pasted in Hebrew: this card is only in the Hebrew interface
+R('''  var qc=el("div","card half");
+  qc.appendChild(txt("h2","","טעויות מהחידון"));''',
+  '''  var qc=el("div","card half");qc.hidden=EN();
+  qc.appendChild(txt("h2","","טעויות מהחידון"));''')
+R('''  var tc=el("div","card half");
+  tc.appendChild(txt("h2","","העברת התקדמות"));
+  tc.appendChild(txt("p","muted","מעבירים את כל ההתקדמות בין האתר באפליקציה לאתר הגיבוי, או לכל מכשיר אחר, עם קוד להעתקה."));
+  var tb=txt("button","btn alt","העתקה או הדבקה של התקדמות");tb.onclick=transfer;tc.appendChild(tb);
+  app.appendChild(tc);''',
+  '''  app.appendChild(archiveCard());
+  var tc=el("div","card half");
+  tc.appendChild(txt("h2","",T("העברת התקדמות","Transfer progress")));
+  tc.appendChild(txt("p","muted",T("מעבירים את כל ההתקדמות בין האתר באפליקציה לאתר הגיבוי, או לכל מכשיר אחר, עם קוד להעתקה.","Move all your progress between the app site and the backup site, or any other device, with a code you copy.")));
+  var tb=txt("button","btn alt",T("העתקה או הדבקה של התקדמות","Copy or paste progress"));tb.onclick=transfer;tc.appendChild(tb);
+  app.appendChild(tc);''')
+R('''  foot.appendChild(txt("div","muted","גרסה: "+BUILT));
+  var rs=txt("button","btn ghost","איפוס כל ההתקדמות");
+  rs.onclick=function(){
+    confirmTap(rs,"לחיצה נוספת תמחק הכל. לביטול רענן את הדף, או חכה כמה שניות.",function(){
+      try{localStorage.setItem(KEY+"-before-reset",JSON.stringify(S));}catch(e){}
+      S=normalize(null);S.reset=Date.now();save();home();});''',
+  '''  foot.appendChild(txt("div","muted",T("גרסה: ","Version: ")+BUILT));
+  var rs=txt("button","btn ghost",T("איפוס כל ההתקדמות","Reset all progress"));
+  rs.onclick=function(){
+    confirmTap(rs,T("לחיצה נוספת תמחק הכל. לביטול רענן את הדף, או חכה כמה שניות.","One more tap deletes everything. To cancel, reload the page or wait a few seconds."),function(){
+      try{localStorage.setItem(KEY+"-before-reset",JSON.stringify(S));}catch(e){}
+      var keepUi=S.ui,keepFav=S.fav;S=normalize(null);S.ui=keepUi;S.fav=keepFav;S.reset=Date.now();save();home();});''')
+R('''  if(STANDALONE)app.appendChild(txt("p","muted center","גרסת גיבוי באינטרנט. ההתקדמות כאן נשמרת רק בדפדפן הזה, בלי סנכרון."));
+  else if(syncFail)app.appendChild(txt("p","muted center","הסנכרון בין המכשירים לא הצליח כרגע. ההתקדמות שמורה במכשיר הזה, והאתר ינסה שוב לבד."));''',
+  '''  if(STANDALONE)app.appendChild(txt("p","muted center",T("גרסת גיבוי באינטרנט. ההתקדמות כאן נשמרת רק בדפדפן הזה, בלי סנכרון.","Backup version on the web. Progress here is saved only in this browser, without sync.")));
+  else if(syncFail)app.appendChild(txt("p","muted center",T("הסנכרון בין המכשירים לא הצליח כרגע. ההתקדמות שמורה במכשיר הזה, והאתר ינסה שוב לבד.","Sync between devices did not work right now. Progress is saved on this device, and the site will try again by itself.")));''')
+
+# ---------- questions ----------
+R('''function optLabel(o){return LANG==="en"&&TR.o[o]?TR.o[o]:o;}''',
+  '''function optLabel(o){return EN()?X(o):LANG==="en"&&TR.o[o]?TR.o[o]:o;}''')
+R('''  var qd=el("div","q"),en=LANG==="en"&&enQ(it.q);''',
+  '''  if(EN()){ /* English interface: the question in English only, no Hebrew under it */
+    var qe=el("div","q enq");var s0=txt("span","qen",X(it.q).replace(" (Select two answers)",""));s0.setAttribute("dir","ltr");s0.setAttribute("lang","en");qe.appendChild(s0);
+    var ch0=pickChip(it);if(ch0)qe.appendChild(ch0);
+    var e0=enQ(it.q);e0=e0&&e0.replace(" (Select two answers)","");
+    if(e0&&(TTS.ok||(DATA.enaudio||{})[e0])){var r0=el("div","trrow");var s1b=txt("button","tr","🔊");s1b.setAttribute("aria-label","Read aloud");s1b.onclick=function(){sayEn(e0);};r0.appendChild(s1b);qe.appendChild(r0);
+      var nt0=txt("div","muted","The recording did not load. Check the internet connection, or close and reopen the site.");nt0.id="enanote";nt0.hidden=true;qe.appendChild(nt0);}
+    return qe;
+  }
+  var qd=el("div","q"),en=LANG==="en"&&enQ(it.q);''')
+
+# ---------- offline card ----------
+R('''  c.appendChild(txt("h3","","בלי אינטרנט (טיסה)"));
+  if(!STANDALONE){
+    c.appendChild(txt("p","muted","באפליקציה האתר צריך אינטרנט. לטיסה: פותחים ב-Safari את אתר הגיבוי, לוחצים שם \\"הורדה לשימוש בלי אינטרנט\\", ואז Share > Add to Home Screen."));''',
+  '''  c.appendChild(txt("h3","",T("בלי אינטרנט (טיסה)","Without internet (flight)")));
+  if(!STANDALONE){
+    c.appendChild(txt("p","muted",T("באפליקציה האתר צריך אינטרנט. לטיסה: פותחים ב-Safari את אתר הגיבוי, לוחצים שם \\"הורדה לשימוש בלי אינטרנט\\", ואז Share > Add to Home Screen.","In the app the site needs internet. For a flight: open the backup site in Safari, tap \\"Download for offline use\\" there, then Share > Add to Home Screen.")));''')
+R('''    var cp=txt("button","btn alt","העתקת הכתובת");
+    cp.onclick=function(){try{navigator.clipboard.writeText(GH_URL).then(function(){cp.textContent="הועתק";},function(){cp.textContent="סמן את הכתובת והעתק";});}catch(e){cp.textContent="סמן את הכתובת והעתק";}};
+    c.appendChild(cp);
+    c.appendChild(txt("p","muted","את ההתקדמות מעבירים בין האתרים עם הכפתור \\"העתקה או הדבקה של התקדמות\\"."));''',
+  '''    var cp=txt("button","btn alt",T("העתקת הכתובת","Copy the address"));
+    cp.onclick=function(){try{navigator.clipboard.writeText(GH_URL).then(function(){cp.textContent=T("הועתק","Copied");},function(){cp.textContent=T("סמן את הכתובת והעתק","Select the address and copy it");});}catch(e){cp.textContent=T("סמן את הכתובת והעתק","Select the address and copy it");}};
+    c.appendChild(cp);
+    c.appendChild(txt("p","muted",T("את ההתקדמות מעבירים בין האתרים עם הכפתור \\"העתקה או הדבקה של התקדמות\\".","Move your progress between the sites with the \\"Copy or paste progress\\" button.")));''')
+R('''  var st=txt("p","muted",ok?"מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.":"מורידים פעם אחת (כ-35MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט. אחרי עדכון של האתר מורידים שוב.");
+  c.appendChild(st);
+  if(!("caches" in window)){st.textContent="הדפדפן הזה לא תומך בשמירה לשימוש בלי אינטרנט. נסה ב-Safari.";return c;}
+  var b=txt("button","btn alt",ok?"הורדה מחדש":"הורדה לשימוש בלי אינטרנט");''',
+  '''  var READY=T("מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.","Ready: the lessons, PDFs and recordings are saved on the device. You can study on a flight too.");
+  var st=txt("p","muted",ok?READY:T("מורידים פעם אחת (כ-35MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט. אחרי עדכון של האתר מורידים שוב.","Download once (about 35MB, Wi-Fi is better), and then everything works without internet. After a site update, download again."));
+  c.appendChild(st);
+  if(!("caches" in window)){st.textContent=T("הדפדפן הזה לא תומך בשמירה לשימוש בלי אינטרנט. נסה ב-Safari.","This browser cannot save for offline use. Try Safari.");return c;}
+  var b=txt("button","btn alt",ok?T("הורדה מחדש","Download again"):T("הורדה לשימוש בלי אינטרנט","Download for offline use"));''')
+R('''          .then(function(){done++;st.textContent="מוריד... "+done+" מתוך "+files.length;return one();});''',
+  '''          .then(function(){done++;st.textContent=T("מוריד... "+done+" מתוך "+files.length,"Downloading... "+done+" of "+files.length);return one();});''')
+R('''      if(bad){st.textContent=bad+" קבצים לא ירדו. בדוק חיבור ולחץ שוב.";return;}
+      try{localStorage.setItem(KEY+"-offline",OFFLINE_CACHE);}catch(e){}
+      st.textContent="מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.";b.textContent="הורדה מחדש";
+    },function(){b.disabled=false;st.textContent="ההורדה לא הצליחה. נסה שוב.";});''',
+  '''      if(bad){st.textContent=T(bad+" קבצים לא ירדו. בדוק חיבור ולחץ שוב.",bad+" files did not download. Check the connection and tap again.");return;}
+      try{localStorage.setItem(KEY+"-offline",OFFLINE_CACHE);}catch(e){}
+      st.textContent=READY;b.textContent=T("הורדה מחדש","Download again");
+    },function(){b.disabled=false;st.textContent=T("ההורדה לא הצליחה. נסה שוב.","The download did not work. Try again.");});''')
+R('''  c.appendChild(txt("p","muted","טיפ: Share > Add to Home Screen, ואז פותחים מהאייקון במסך הבית."));''',
+  '''  c.appendChild(txt("p","muted",T("טיפ: Share > Add to Home Screen, ואז פותחים מהאייקון במסך הבית.","Tip: Share > Add to Home Screen, then open it from the icon on the home screen.")));''')
+
+# ---------- transfer ----------
+R('''  var back=txt("button","back","חזרה");back.onclick=home;top.appendChild(back);
+  top.appendChild(el("div","dots"));top.appendChild(txt("span","muted","העברת התקדמות"));''',
+  '''  var back=txt("button","back",T("חזרה","Back"));back.onclick=home;top.appendChild(back);
+  top.appendChild(el("div","dots"));top.appendChild(txt("span","muted",T("העברת התקדמות","Transfer progress")));''')
+R('''  a.appendChild(txt("h2","","1. במכשיר שיש בו את ההתקדמות"));
+  a.appendChild(txt("p","muted","לוחצים על \\"העתקת הקוד\\", ושולחים אותו לעצמך (למשל בוואטסאפ או במייל)."));''',
+  '''  a.appendChild(txt("h2","",T("1. במכשיר שיש בו את ההתקדמות","1. On the device that has the progress")));
+  a.appendChild(txt("p","muted",T("לוחצים על \\"העתקת הקוד\\", ושולחים אותו לעצמך (למשל בוואטסאפ או במייל).","Tap \\"Copy the code\\", and send it to yourself (for example by WhatsApp or email).")));''')
+R('''out.setAttribute("aria-label","קוד ההתקדמות");''', '''out.setAttribute("aria-label",T("קוד ההתקדמות","Progress code"));''')
+R('''  var cb=txt("button","btn","העתקת הקוד");''', '''  var cb=txt("button","btn",T("העתקת הקוד","Copy the code"));''')
+R('''    function manual(){out.focus();out.select();cmsg.textContent="לא הצלחתי להעתיק אוטומטית. הקוד מסומן: העתק אותו ידנית.";}
+    try{navigator.clipboard.writeText(code).then(function(){cmsg.textContent="הקוד הועתק. ("+totalDone()+" שאלות, "+badItems().length+" טעויות לחזרה)";},manual);}catch(e){manual();}''',
+  '''    function manual(){out.focus();out.select();cmsg.textContent=T("לא הצלחתי להעתיק אוטומטית. הקוד מסומן: העתק אותו ידנית.","Could not copy automatically. The code is selected: copy it by hand.");}
+    try{navigator.clipboard.writeText(code).then(function(){cmsg.textContent=T("הקוד הועתק. ("+totalDone()+" שאלות, "+badItems().length+" טעויות לחזרה)","The code was copied. ("+totalDone()+" questions, "+badItems().length+" mistakes to review)");},manual);}catch(e){manual();}''')
+R('''  b.appendChild(txt("h2","","2. במכשיר השני"));
+  b.appendChild(txt("p","muted","מדביקים כאן את הקוד ולוחצים \\"מיזוג\\". שום דבר לא נמחק: מה שעשית בשני המכשירים מתחבר."));''',
+  '''  b.appendChild(txt("h2","",T("2. במכשיר השני","2. On the other device")));
+  b.appendChild(txt("p","muted",T("מדביקים כאן את הקוד ולוחצים \\"מיזוג\\". שום דבר לא נמחק: מה שעשית בשני המכשירים מתחבר.","Paste the code here and tap \\"Merge\\". Nothing is deleted: what you did on both devices is combined.")));''')
+R('''inp.setAttribute("aria-label","הדבקת קוד התקדמות");''', '''inp.setAttribute("aria-label",T("הדבקת קוד התקדמות","Paste a progress code"));''')
+R('''  var ib=txt("button","btn","מיזוג");''', '''  var ib=txt("button","btn",T("מיזוג","Merge"));''')
+R('''    catch(e){imsg.innerHTML="";imsg.appendChild(el("div","fb no","<b>הקוד לא תקין.</b>כנראה חסר בו חלק. העתק אותו שוב עם הכפתור \\"העתקת הקוד\\", והדבק את כולו."));return;}''',
+  '''    catch(e){imsg.innerHTML="";imsg.appendChild(el("div","fb no",T("<b>הקוד לא תקין.</b>כנראה חסר בו חלק. העתק אותו שוב עם הכפתור \\"העתקת הקוד\\", והדבק את כולו.","<b>The code is not valid.</b>Part of it is probably missing. Copy it again with the \\"Copy the code\\" button, and paste all of it.")));return;}''')
+R('''    imsg.innerHTML="";imsg.appendChild(el("div","fb ok","<b>מוזג!</b>שאלות שנוספו: "+Math.max(0,totalDone()-before)+". עכשיו יש "+totalDone()+" מתוך "+TOTAL+"."));
+    inp.value="";out.value=code=encodeState();''',
+  '''    imsg.innerHTML="";imsg.appendChild(el("div","fb ok",T("<b>מוזג!</b>שאלות שנוספו: "+Math.max(0,totalDone()-before)+". עכשיו יש "+totalDone()+" מתוך "+TOTAL+".","<b>Merged!</b>Questions added: "+Math.max(0,totalDone()-before)+". You now have "+totalDone()+" of "+TOTAL+".")));
+    inp.value="";out.value=code=encodeState();
+    /* the merged code may switch the interface language: redraw this screen in it, with the same message */
+    if(EN()!==wasEn){var added=Math.max(0,totalDone()-before);transfer();var box=document.getElementById("importmsg");
+      if(box)box.appendChild(el("div","fb ok",T("<b>מוזג!</b>שאלות שנוספו: "+added+". עכשיו יש "+totalDone()+" מתוך "+TOTAL+".","<b>Merged!</b>Questions added: "+added+". You now have "+totalDone()+" of "+TOTAL+".")));}''')
+R('''  ib.onclick=function(){
+    var got;''', '''  ib.onclick=function(){
+    var got,wasEn=EN();''')
+R('''  var imsg=el("div");''', '''  var imsg=el("div");imsg.id="importmsg";''')
+R('''    var pb=txt("button","btn alt","הדבקה מהלוח");''', '''    var pb=txt("button","btn alt",T("הדבקה מהלוח","Paste from clipboard"));''')
+
+# ---------- intro (the lesson explanation) ----------
+R('''  var back=txt("button","back","חזרה");back.onclick=home;top.appendChild(back);
+  /* opened from a question: go straight back to that same question */
+  if(fromQuestion){var bq=txt("button","back alt","חזרה לשאלה "+(pos+1));bq.onclick=step;top.appendChild(bq);}
+  top.appendChild(el("div","dots"));
+  top.appendChild(txt("span","muted","הסבר"));''',
+  '''  var back=txt("button","back",T("חזרה","Back"));back.onclick=home;top.appendChild(back);
+  /* opened from a question: go straight back to that same question */
+  if(fromQuestion){var bq=txt("button","back alt",T("חזרה לשאלה ","Back to question ")+(pos+1));bq.onclick=step;top.appendChild(bq);}
+  top.appendChild(el("div","dots"));
+  top.appendChild(txt("span","muted",T("הסבר","Explanation")));''')
+R('''  head.appendChild(txt("p","muted",fromQuestion?"ההסבר של הנושא. אחרי הקריאה חוזרים לשאלה.":"קודם קוראים את ההסבר, ואחריו "+L.items.length+" שאלות קצרות. הנושא שווה "+L.w+" מהמבחן."));
+  app.appendChild(head);
+  /* the player stays on screen while the page scrolls to the part being read */
+  var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
+  app.appendChild(pw);''',
+  '''  head.appendChild(txt("p","muted",fromQuestion?T("ההסבר של הנושא. אחרי הקריאה חוזרים לשאלה.","The explanation of the topic. After reading, go back to the question."):T("קודם קוראים את ההסבר, ואחריו "+L.items.length+" שאלות קצרות. הנושא שווה "+L.w+" מהמבחן.","First read the explanation, then "+L.items.length+" short questions. This topic is worth "+L.w+" of the exam.")));
+  app.appendChild(head);
+  /* the player stays on screen while the page scrolls to the part being read; the narration is in Hebrew, so not in the English interface */
+  if(!EN()){var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
+  app.appendChild(pw);}else{TTS.ui=null;AUD.el=null;}''')
+R('''    c.appendChild(txt("h2","",(k+1)+". "+sct.h));
+    c.appendChild(el("div","t",sct.t));
+    if(sct.code){var pre=el("pre","code");pre.textContent=sct.code;c.appendChild(pre);}
+    if(sct.out){c.appendChild(txt("div","outl","פלט:"));var o=el("div","out");o.textContent=sct.out;c.appendChild(o);}''',
+  '''    c.appendChild(txt("h2","",(k+1)+". "+X(sct.h)));
+    c.appendChild(el("div","t",X(sct.t)));
+    if(sct.code){var pre=el("pre","code");pre.textContent=X(sct.code);c.appendChild(pre);}
+    if(sct.out){c.appendChild(txt("div","outl",T("פלט:","Output:")));var o=el("div","out");o.textContent=X(sct.out);c.appendChild(o);}''')
+R('''  var go=txt("button","btn",pos>0?"הבא: לשאלה "+(pos+1):"הבא: לשאלות");''',
+  '''  var go=txt("button","btn",pos>0?T("הבא: לשאלה ","Next: to question ")+(pos+1):T("הבא: לשאלות","Next: to the questions"));''')
+
+# ---------- question screen ----------
+R('''  var back=txt("button","back","חזרה");back.onclick=home;top.appendChild(back);
+  /* a practice question has no lesson text of its own: it opens the lesson that teaches its topic (it.xl) */
+  var srcIdx=it.xl&&LIDX[it.xl]!=null?LIDX[it.xl]:it.lesson;
+  if((LESSONS[srcIdx].intro||[]).length){var ib=txt("button","back alt","הסבר");''',
+  '''  var back=txt("button","back",T("חזרה","Back"));back.onclick=mode==="arch"?archive:home;top.appendChild(back);
+  /* a practice question has no lesson text of its own: it opens the lesson that teaches its topic (it.xl) */
+  var srcIdx=it.xl&&LIDX[it.xl]!=null?LIDX[it.xl]:it.lesson;
+  if((LESSONS[srcIdx].intro||[]).length){var ib=txt("button","back alt",T("הסבר","Explanation"));''')
+R('''  var lbl=mode==="review"?"טעויות ":mode==="daily"?"היום ":"שאלה ";
+  top.appendChild(txt("span","muted",lbl+(pos+1)+"/"+seq.length));
+  top.appendChild(langButton(step));''',
+  '''  var lbl=mode==="review"?T("טעויות ","Mistakes "):mode==="daily"?T("היום ","Today "):T("שאלה ","Question ");
+  top.appendChild(txt("span","muted",lbl+(pos+1)+"/"+seq.length));
+  if(!EN())top.appendChild(langButton(step));''')
+R('''    var rb=txt("button","remb","💡 לזכור"),rc=el("div","concept","<b>לזכור:</b> "+it.c);
+    rc.hidden=true;rb.setAttribute("aria-expanded","false");
+    rb.onclick=function(){rc.hidden=!rc.hidden;rb.setAttribute("aria-expanded",rc.hidden?"false":"true");rb.textContent=rc.hidden?"💡 לזכור":"💡 הסתר";};''',
+  '''    var rb=txt("button","remb",T("💡 לזכור","💡 Remember")),rc=el("div","concept",T("<b>לזכור:</b> ","<b>Remember:</b> ")+X(it.c));
+    rc.hidden=true;rb.setAttribute("aria-expanded","false");
+    rb.onclick=function(){rc.hidden=!rc.hidden;rb.setAttribute("aria-expanded",rc.hidden?"false":"true");rb.textContent=rc.hidden?T("💡 לזכור","💡 Remember"):T("💡 הסתר","💡 Hide");};''')
+R('''  if(it.code){var pre=el("pre","code");pre.textContent=it.code;card.appendChild(pre);}
+  card.appendChild(qBlock(it));
+  var opts=el("div","opts");card.appendChild(opts);
+  var hintHost''',
+  '''  if(it.code){var pre=el("pre","code");pre.textContent=X(it.code);card.appendChild(pre);}
+  card.appendChild(qBlock(it));
+  var opts=el("div","opts");card.appendChild(opts);
+  var hintHost''')
+R('''  var hb=txt("button","btn alt","רמז");
+  function showHint(){
+    hintHost.appendChild(el("div","hintbox","<b>רמז "+(hints+1)+":</b> "+it.h[hints]));
+    hints++;att.hints=Math.max(att.hints,hints);
+    hb.textContent=hints>=it.h.length?"אין עוד רמזים":"רמז נוסף";''',
+  '''  var hb=txt("button","btn alt",T("רמז","Hint"));
+  function showHint(){
+    hintHost.appendChild(el("div","hintbox","<b>"+T("רמז ","Hint ")+(hints+1)+":</b> "+X(it.h[hints])));
+    hints++;att.hints=Math.max(att.hints,hints);
+    hb.textContent=hints>=it.h.length?T("אין עוד רמזים","No more hints"):T("רמז נוסף","Another hint");''')
+R('''  if(K>1){checkBtn=txt("button","btn","בדיקה");''', '''  if(K>1){checkBtn=txt("button","btn",T("בדיקה","Check"));''')
+R('''    fb.innerHTML="";fb.appendChild(el("div","fb ok","<b>נכון!</b>"+it.e));
+    if(!wrongOnce&&S.mast[it.id]===MASTER&&!S.bad[it.id])fb.appendChild(el("div","fb ok","<b>שלטת בשאלה הזו!</b>ענית עליה נכון 5 פעמים ברצף, אז היא כבר לא תחזור ב-10 הדקות."));''',
+  '''    fb.innerHTML="";fb.appendChild(el("div","fb ok",T("<b>נכון!</b>","<b>Right!</b>")+X(it.e)));
+    if(!wrongOnce&&S.mast[it.id]===MASTER&&!S.bad[it.id])fb.appendChild(el("div","fb ok",T("<b>שלטת בשאלה הזו!</b>ענית עליה נכון 5 פעמים ברצף, אז היא כבר לא תחזור ב-10 הדקות. היא נשמרה בארכיון.","<b>You mastered this question!</b>You answered it right 5 times in a row, so it will not come back in the 10 minutes. It was saved in the archive.")));''')
+R('''    var nx=txt("button","btn",last?(mode==="lesson"?"סיום שיעור":"סיום"):"הבא");''',
+  '''    var nx=txt("button","btn",last?(mode==="lesson"?T("סיום שיעור","Finish lesson"):T("סיום","Finish")):T("הבא","Next"));''')
+R('''    fb.innerHTML="";fb.appendChild(el("div","fb no","<b>עוד לא.</b>"+msg));''',
+  '''    fb.innerHTML="";fb.appendChild(el("div","fb no",T("<b>עוד לא.</b>","<b>Not yet.</b>")+msg));''')
+R('''    miss(" בחרת "+good+" נכונות מתוך "+K+". מה שסומן באדום לא נכון. בחר אחרת, או לחץ על רמז.");''',
+  '''    miss(T(" בחרת "+good+" נכונות מתוך "+K+". מה שסומן באדום לא נכון. בחר אחרת, או לחץ על רמז."," You chose "+good+" right out of "+K+". What is marked in red is wrong. Choose again, or tap Hint."));''')
+R('''      else{b.className="opt no";b.disabled=true;miss("נסה שוב, או לחץ על רמז.");}''',
+  '''      else{b.className="opt no";b.disabled=true;miss(T("נסה שוב, או לחץ על רמז.","Try again, or tap Hint."));}''')
+
+# ---------- end of a set ----------
+R('''    c.appendChild(txt("h2","","סיימת: "+L.t));
+  }else if(mode==="daily"){
+    c.appendChild(txt("h2","","סיימת את 10 הדקות של היום"));
+  }else{
+    var left=dueItems().length,all=badItems().length;
+    c.appendChild(txt("h2","",left?"נשארו "+left+" טעויות לחזרה היום":"סיימת את החזרה של היום"));
+    if(all)c.appendChild(txt("p","muted","כל טעות חוזרת אחרי יום, 3 ימים ושבוע, עד שהיא נתפסת. "+all+" בתהליך."));
+  }
+  c.appendChild(txt("p","muted","סה\\"כ הושלמו "+totalDone()+" מתוך "+TOTAL+" שאלות."));''',
+  '''    c.appendChild(txt("h2","",T("סיימת: ","You finished: ")+X(L.t)));
+  }else if(mode==="daily"){
+    c.appendChild(txt("h2","",T("סיימת את 10 הדקות של היום","You finished today's 10 minutes")));
+  }else if(mode==="arch"){
+    c.appendChild(txt("h2","",T("סיימת את התרגול מהארכיון","You finished the archive practice")));
+  }else{
+    var left=dueItems().length,all=badItems().length;
+    c.appendChild(txt("h2","",left?T("נשארו "+left+" טעויות לחזרה היום",left+" mistakes left to review today"):T("סיימת את החזרה של היום","You finished today's review")));
+    if(all)c.appendChild(txt("p","muted",T("כל טעות חוזרת אחרי יום, 3 ימים ושבוע, עד שהיא נתפסת. "+all+" בתהליך.","Each mistake comes back after a day, 3 days and a week, until it sticks. "+all+" in progress.")));
+  }
+  c.appendChild(txt("p","muted",T("סה\\"כ הושלמו "+totalDone()+" מתוך "+TOTAL+" שאלות.","In total "+totalDone()+" of "+TOTAL+" questions done.")));''')
+R('''    var nb=txt("button","btn","לשיעור הבא");''', '''    var nb=txt("button","btn",T("לשיעור הבא","To the next lesson"));''')
+R('''  if(mode==="lesson"&&PDFS[LESSONS[lessonIdx].id])acts.appendChild(pdfControl(LESSONS[lessonIdx],"שמירת PDF של השיעור"));
+  var hb=txt("button","btn alt","לרשימת השיעורים");hb.onclick=home;acts.appendChild(hb);''',
+  '''  if(mode==="lesson"&&PDFS[LESSONS[lessonIdx].id]&&!EN())acts.appendChild(pdfControl(LESSONS[lessonIdx],"שמירת PDF של השיעור"));
+  if(mode==="arch"){var ab=txt("button","btn",T("חזרה לארכיון","Back to the archive"));ab.onclick=archive;acts.appendChild(ab);}
+  var hb=txt("button","btn alt",T("לרשימת השיעורים","To the lesson list"));hb.onclick=home;acts.appendChild(hb);''')
+
+# ---------- mock exam ----------
+R('''  var quit=txt("button","back","יציאה");quit.onclick=function(){confirmTap(quit,"בטוח? לחץ שוב",function(){examState=null;saveExam();home();});};''',
+  '''  var quit=txt("button","back",T("יציאה","Exit"));quit.onclick=function(){confirmTap(quit,T("בטוח? לחץ שוב","Sure? Tap again"),function(){examState=null;saveExam();home();});};''')
+R('''  top.appendChild(langButton(function(){examStep();tick();}));''',
+  '''  if(!EN())top.appendChild(langButton(function(){examStep();tick();}));''')
+R('''  app.appendChild(txt("div","muted","שאלה "+(E.i+1)+" מתוך "+E.qs.length+(slash?" · / = ירידת שורה":"")));''',
+  '''  app.appendChild(txt("div","muted",T("שאלה ","Question ")+(E.i+1)+T(" מתוך "," of ")+E.qs.length+(slash?T(" · / = ירידת שורה"," · / = new line"):"")));''')
+R('''  if(q.it.code){var pre=el("pre","code");pre.textContent=q.it.code;card.appendChild(pre);}
+  card.appendChild(qBlock(q.it));''',
+  '''  if(q.it.code){var pre=el("pre","code");pre.textContent=X(q.it.code);card.appendChild(pre);}
+  card.appendChild(qBlock(q.it));''')
+R('''  var nx=txt("button","btn",E.i>=E.qs.length-1?"סיום מבחן":"הבא");''',
+  '''  var nx=txt("button","btn",E.i>=E.qs.length-1?T("סיום מבחן","Finish the exam"):T("הבא","Next"));''')
+R('''  if(E.i>0){var pv=txt("button","btn ghost","שאלה קודמת");''', '''  if(E.i>0){var pv=txt("button","btn ghost",T("שאלה קודמת","Previous question"));''')
+R('''  c.appendChild(txt("h2","",(pass?"עברת":"לא עברת")+" · "+Math.round(score/n*100)+"% (הרף 72%)"));
+  if(timeUp)c.appendChild(el("div","fb no","<b>הזמן נגמר.</b>המבחן הסתיים אחרי 65 דקות, כמו במבחן האמיתי."));
+  if(skipped)c.appendChild(txt("p","muted","לא ענית על "+skipped+" שאלות. הן נספרות כטעות בציון, אבל לא נוספו לחזרה על טעויות."));
+  if(wrong.length>skipped)c.appendChild(txt("p","muted","התשובות השגויות נוספו לחזרה על טעויות."));
+  app.appendChild(c);
+  var br=el("div","card");br.appendChild(txt("h2","","לפי נושא"));
+  SECTIONS.forEach(function(sec){var b=by[sec.key];if(!b)return;
+    var row=el("div","brow");row.appendChild(txt("span","",sec.name));''',
+  '''  c.appendChild(txt("h2","",(pass?T("עברת","Passed"):T("לא עברת","Not passed"))+" · "+Math.round(score/n*100)+T("% (הרף 72%)","% (pass mark 72%)")));
+  if(timeUp)c.appendChild(el("div","fb no",T("<b>הזמן נגמר.</b>המבחן הסתיים אחרי 65 דקות, כמו במבחן האמיתי.","<b>Time is up.</b>The exam ended after 65 minutes, like the real exam.")));
+  if(skipped)c.appendChild(txt("p","muted",T("לא ענית על "+skipped+" שאלות. הן נספרות כטעות בציון, אבל לא נוספו לחזרה על טעויות.","You did not answer "+skipped+" questions. They count as wrong in the score, but were not added to the mistakes review.")));
+  if(wrong.length>skipped)c.appendChild(txt("p","muted",T("התשובות השגויות נוספו לחזרה על טעויות.","The wrong answers were added to the mistakes review.")));
+  app.appendChild(c);
+  var br=el("div","card");br.appendChild(txt("h2","",T("לפי נושא","By topic")));
+  SECTIONS.forEach(function(sec){var b=by[sec.key];if(!b)return;
+    var row=el("div","brow");row.appendChild(txt("span","",X(sec.name)));''')
+R('''    if(q.it.code){var pre=el("pre","code");pre.textContent=q.it.code;w.appendChild(pre);}
+    w.appendChild(txt("div","q",q.it.q));
+    var yo=el("div","fb no","<b>ענית:</b>");var ys=txt("span","",q.pick.length?q.pick.join(" | "):"לא ענית");setDir(ys,ys.textContent);yo.appendChild(ys);w.appendChild(yo);
+    var co=el("div","fb ok","<b>התשובה הנכונה:</b>");var cs=txt("span","",correctSet(q.it).join(" | "));setDir(cs,cs.textContent);co.appendChild(cs);co.appendChild(el("div","exex",q.it.e));w.appendChild(co);''',
+  '''    if(q.it.code){var pre=el("pre","code");pre.textContent=X(q.it.code);w.appendChild(pre);}
+    w.appendChild(txt("div","q",X(q.it.q)));
+    var yo=el("div","fb no",T("<b>ענית:</b>","<b>You answered:</b>"));var ys=txt("span","",q.pick.length?q.pick.map(X).join(" | "):T("לא ענית","No answer"));setDir(ys,ys.textContent);yo.appendChild(ys);w.appendChild(yo);
+    var co=el("div","fb ok",T("<b>התשובה הנכונה:</b>","<b>The right answer:</b>"));var cs=txt("span","",correctSet(q.it).map(X).join(" | "));setDir(cs,cs.textContent);co.appendChild(cs);co.appendChild(el("div","exex",X(q.it.e)));w.appendChild(co);''')
+R('''  var hb=txt("button","btn","לרשימת השיעורים");hb.onclick=home;acts.appendChild(hb);
+  app.appendChild(acts);
+}
+home();''',
+  '''  var hb=txt("button","btn",T("לרשימת השיעורים","To the lesson list"));hb.onclick=home;acts.appendChild(hb);
+  app.appendChild(acts);
+}
+
+/* ---------- archive: every question answered right 5 times in a row, to look back at ---------- */
+function masteredItems(){var r=[];LESSONS.forEach(function(L){L.items.forEach(function(it){if(isMastered(it.id))r.push(it);});});return r;}
+function archiveCard(){
+  var c=el("div","card half"),n=masteredItems().length;
+  c.appendChild(txt("h2","",T("📚 ארכיון השאלות ששלטת בהן","📚 Archive of mastered questions")));
+  c.appendChild(txt("p","muted",n?T(n+" שאלות שענית עליהן נכון 5 פעמים ברצף. כאן אפשר לחזור לכל שאלה, לתשובה ולהסבר שלה.",n+" questions you answered right 5 times in a row. Here you can go back to any question, its answer and its explanation."):T("שאלה שתענה עליה נכון 5 פעמים ברצף תישמר כאן, עם התשובה וההסבר.","A question you answer right 5 times in a row is saved here, with its answer and explanation.")));
+  var b=txt("button","btn alt",T("לארכיון","Open the archive")+(n?" ("+n+")":""));b.onclick=archive;b.disabled=!n;c.appendChild(b);
+  return c;
+}
+var ARCH={q:"",open:{}};
+function archive(){
+  ttsStop();TTS.ui=null;view="archive";mode="arch";clearApp();window.scrollTo(0,0);
+  var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=home;top.appendChild(bk);
+  top.appendChild(el("div","dots"));top.appendChild(txt("span","muted",T("ארכיון","Archive")));app.appendChild(top);
+  var items=masteredItems();
+  var head=el("div","card");head.appendChild(txt("h1","",T("ארכיון השאלות ששלטת בהן","Archive of mastered questions")));
+  head.appendChild(txt("p","muted",T(items.length+" שאלות. לחיצה על שאלה פותחת את התשובה וההסבר.",items.length+" questions. Tap a question to open its answer and explanation.")));
+  var sb=el("input","search");sb.type="search";sb.value=ARCH.q;sb.placeholder=T("חיפוש: מילה מהשאלה, מהקוד או מההסבר","Search: a word from the question, the code or the explanation");
+  sb.setAttribute("aria-label",T("חיפוש בארכיון","Search the archive"));head.appendChild(sb);
+  var cnt=txt("p","muted","");head.appendChild(cnt);
+  app.appendChild(head);
+  var host=el("div","archlist");app.appendChild(host);
+  function plain(s){var d=document.createElement("div");d.innerHTML=String(s||"");return (d.textContent||"").toLowerCase();}
+  function hay(it){return [X(it.q),X(it.code||""),plain(X(it.e)),plain(X(it.c||"")),it.o.map(X).join(" ")].join(" ").toLowerCase();}
+  function paint(){
+    var q=ARCH.q.trim().toLowerCase(),shown=0;host.innerHTML="";
+    LESSONS.forEach(function(L){
+      var its=L.items.filter(function(it){return isMastered(it.id)&&(!q||hay(it).indexOf(q)>=0);});
+      if(!its.length)return;shown+=its.length;
+      var g=el("div","card archgrp");g.appendChild(txt("h2","",lessonName(L)+" · "+its.length));
+      its.forEach(function(it){
+        var d=el("details","archq");if(ARCH.open[it.id]||q)d.open=true;
+        d.addEventListener("toggle",function(){if(d.open)ARCH.open[it.id]=1;else delete ARCH.open[it.id];});
+        var sm=el("summary","");var qt=X(it.q).replace(" (Select two answers)","").replace(" (בחר שתיים)","");
+        sm.appendChild(txt("span","",it.code?qt+"  ·  "+X(it.code).split("\\n")[0]:qt));setDir(sm.firstChild,sm.firstChild.textContent);d.appendChild(sm);
+        var body=el("div","archbody");
+        if(it.code){var pre=el("pre","code");pre.textContent=X(it.code);body.appendChild(pre);}
+        body.appendChild(txt("div","q",qt));
+        var ok=el("div","fb ok",T("<b>התשובה הנכונה:</b>","<b>The right answer:</b>"));var os=txt("span","",correctSet(it).map(X).join(" | "));setDir(os,os.textContent);ok.appendChild(os);
+        ok.appendChild(el("div","exex",X(it.e)));body.appendChild(ok);
+        if(it.c)body.appendChild(el("div","concept",T("<b>לזכור:</b> ","<b>Remember:</b> ")+X(it.c)));
+        var pr=txt("button","btn ghost",T("לתרגל את השאלה שוב","Practice this question again"));
+        pr.onclick=function(){mode="arch";seq=[it];pos=0;ATT[it.id]=null;step();};body.appendChild(pr);
+        d.appendChild(body);g.appendChild(d);
+      });
+      host.appendChild(g);
+    });
+    cnt.textContent=q?T("נמצאו "+shown+" שאלות.",shown+" questions found."):"";
+    if(q&&!shown)host.appendChild(txt("p","muted center",T("לא נמצאו שאלות. נסה מילה אחרת.","No questions found. Try another word.")));
+  }
+  var tmr=null;sb.oninput=function(){clearTimeout(tmr);tmr=setTimeout(function(){ARCH.q=sb.value;paint();},150);};
+  paint();
+}
+
+/* first screen: at once when this device knows the language, otherwise after the synced copy (at most 2.5s) */
+var BOOTED=false;
+function boot(){if(BOOTED)return;BOOTED=true;home();}
+if(S.ui||STANDALONE||!window.claude||typeof claude.use!=="function")boot();else setTimeout(boot,2500);''')
+
+open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
+print('ok', count)
