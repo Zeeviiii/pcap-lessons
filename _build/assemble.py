@@ -22,6 +22,8 @@ html[dir="ltr"] body{direction:ltr}
 .archbody{padding:0 2px 12px}
 .archbody .q{margin-top:4px}
 .archbody .btn.ghost{margin-top:10px}
+/* iPhone zooms the page into any text box under 16px: the paste boxes stay at 16px */
+.codebox{font-size:16px}
 html[dir="ltr"] .q.enq .trrow{direction:ltr;text-align:left;justify-content:flex-start}
 '''
 
@@ -73,7 +75,7 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="06/12 08:30"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="06/12 08:50"', h, count=1)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
         h = h[a:].lstrip('\n')
