@@ -1,0 +1,21 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext();
+const A=await ctx.newPage(),B=await ctx.newPage();
+await A.addInitScript(()=>{});await A.goto('http://localhost:8766/');await A.evaluate(()=>localStorage.clear());
+await A.reload();await B.goto('http://localhost:8766/');await A.waitForTimeout(400);
+const ans=(p,l)=>p.evaluate((l)=>{openLesson(l,0,true);for(let i=0;i<2;i++){const it=seq[pos];screenAt=0;[...document.querySelectorAll('.opt')].filter(x=>correctSet(it).indexOf(x.dataset.v)>=0).forEach(x=>{screenAt=0;x.click();});const c=[...document.querySelectorAll('.actions .btn')].find(x=>/בדיקה/.test(x.textContent));if(c){screenAt=0;c.click();}screenAt=0;[...document.querySelectorAll('.actions .btn')].find(x=>/הבא|סיום/.test(x.textContent)).click();}},l);
+await ans(A,0);await ans(B,3);await A.reload();await A.waitForTimeout(300);
+console.log('two tabs total done (expect 4):',await A.evaluate(()=>totalDone()));
+// double tap on Check for a 2-answer item after a wrong check
+await A.evaluate(()=>{const it=ITEMS['x-mod1-k'];mode='review';seq=[it,ITEMS['3-0']];pos=0;ATT[it.id]=null;step();});
+await A.waitForTimeout(400);
+const r=await A.evaluate(()=>{const it=seq[0];const right=correctSet(it);const os=[...document.querySelectorAll('.opt')];
+ const w=os.find(x=>right.indexOf(x.dataset.v)<0),r1=os.find(x=>x.dataset.v===right[0]);w.click();r1.click();
+ [...document.querySelectorAll('.actions .btn')].find(x=>/בדיקה/.test(x.textContent)).click();return true;});
+await A.waitForTimeout(400);
+await A.evaluate(()=>{const it=seq[0];const r2=[...document.querySelectorAll('.opt')].find(x=>x.dataset.v===correctSet(it)[1]);r2.click();});
+await A.waitForTimeout(400);
+const box=await A.evaluate(()=>{const c=[...document.querySelectorAll('.actions .btn')].find(x=>/בדיקה/.test(x.textContent));const r=c.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2];});
+await A.mouse.dblclick(box[0],box[1]);await A.waitForTimeout(300);
+console.log('after double tap: view',await A.evaluate(()=>view),'pos',await A.evaluate(()=>pos),'(expect step 0)');
+await b.close();})();

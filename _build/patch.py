@@ -506,5 +506,84 @@ var BOOTED=false;
 function boot(){if(BOOTED)return;BOOTED=true;home();}
 if(S.ui||STANDALONE||!window.claude||typeof claude.use!=="function")boot();else setTimeout(boot,2500);''')
 
+
+# ---------- fixes from the QA round of 06/12 ----------
+# two tabs of the backup site: merge with the stored copy before writing, and pick up the other tab's saves
+R("""function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushRemote();}""",
+  """function save(){
+  /* another tab may have saved since we loaded: merge it in first, so neither tab overwrites the other */
+  try{var raw0=localStorage.getItem(KEY);if(raw0){var st0=normalize(JSON.parse(raw0));if(st0.t>S.t)S=mergeState(S,st0);}}catch(e){}
+  S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}pushRemote();}
+window.addEventListener("storage",function(ev){
+  if(ev.key!==KEY||!ev.newValue)return;
+  try{var other=normalize(JSON.parse(ev.newValue));var before=JSON.stringify(S);S=mergeState(S,other);
+    if(JSON.stringify(S)!==before&&view==="home"&&typeof BOOTED!=="undefined"&&BOOTED)home();}catch(e){}
+});""")
+# a double tap on "Check" must not also press the Next button that appears in the same place
+R("""    nx.onclick=function(){if(last){finish();}else{pos++;step();}};""",
+  """    screenAt=Date.now();
+    nx.onclick=function(){if(tooSoon())return;if(last){finish();}else{pos++;step();}};""")
+# the quiz import: "already in review" only when something matched
+R("""    var msg=added?"<b>נוספו "+added+" שאלות לחזרה על טעויות.</b>":"<b>השאלות האלה כבר בחזרה על טעויות.</b>";""",
+  """    var msg=added?"<b>נוספו "+added+" שאלות לחזרה על טעויות.</b>":miss<r.length?"<b>השאלות האלה כבר בחזרה על טעויות.</b>":"<b>לא נוספו שאלות.</b>";""")
+# during Shabbat nothing is due, also mistakes that were overdue before it
+R("""function isDue(id){var r=S.rev[id];return !r||afterShabbat(r.due)<=Date.now();}""",
+  """function inShabbat(){var n=Date.now();return afterShabbat(n)!==n;}
+function isDue(id){if(inShabbat())return false;var r=S.rev[id];return !r||afterShabbat(r.due)<=Date.now();}""")
+
+
+# ---------- fixes from the English/archive QA round of 06/12 ----------
+# the screen always shows the language it was drawn in; a language that changed by a merge redraws it
+R("""function applyLang(){
+  var en=EN(),d=document.documentElement;""",
+  """var DRAWN_EN=null;
+function redrawForLang(){
+  if(!BOOTED||EN()===DRAWN_EN)return;
+  if(view==="home")home();else if(view==="step")step();else if(view==="archive")archive();
+  else if(view==="transfer")transfer();else if(view==="intro")showIntro(INTRO_FROMQ,INTRO_IDX);
+  else if(view==="exam"){examStep();}else home();
+}
+function applyLang(){
+  var en=EN(),d=document.documentElement;DRAWN_EN=en;""")
+R("""  lt.onclick=function(){setUiLang(EN()?"he":"en");home();};""",
+  """  lt.onclick=function(){setUiLang(DRAWN_EN?"he":"en");home();};""")
+R("""function setUiLang(v){S.ui={v:v,t:Date.now()};save();}""",
+  """function setUiLang(v){S.ui={v:v,t:Date.now()};ARCH.q="";ARCH.open={};save();}""")
+# merges from the synced copy (pushRemote) and from another tab redraw when the language changed
+R("""      if(rem){S=mergeState(S,rem);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+      return ref.set({json:JSON.stringify(S),t:S.t});""",
+  """      if(rem){S=mergeState(S,rem);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}redrawForLang();}
+      return ref.set({json:JSON.stringify(S),t:S.t});""")
+R("""    if(JSON.stringify(S)!==before&&view==="home"&&typeof BOOTED!=="undefined"&&BOOTED)home();}catch(e){}""",
+  """    if(typeof BOOTED!=="undefined"&&BOOTED){if(EN()!==DRAWN_EN)redrawForLang();else if(JSON.stringify(S)!==before&&view==="home")home();}}catch(e){}""")
+R("""          if(JSON.stringify(S)!==before&&view==="home"&&BOOTED)home();""",
+  """          if(BOOTED){if(EN()!==DRAWN_EN)redrawForLang();else if(JSON.stringify(S)!==before&&view==="home")home();}""")
+# first paint: wait for the synced copy up to 6s; a failed first read retries before showing anything
+R("""      if(!id)return;
+      var ref=db.collection""", """      if(!id){boot();return;}
+      var ref=db.collection""")
+R("""    }).catch(function(){syncFail++;boot();if(++tries<4)setTimeout(function(){start(db,user);},5000*tries);});""",
+  """    }).catch(function(){syncFail++;if(++tries<4)setTimeout(function(){start(db,user);},tries===1?1000:5000*tries);else boot();});""")
+R("""if(S.ui||STANDALONE||!window.claude||typeof claude.use!=="function")boot();else setTimeout(boot,2500);""",
+  """if(S.ui||STANDALONE||!window.claude||typeof claude.use!=="function")boot();else setTimeout(boot,6000);""")
+# the explanation opened from an archive practice goes back to the archive
+R("""  var back=txt("button","back",T("חזרה","Back"));back.onclick=home;top.appendChild(back);
+  /* opened from a question: go straight back to that same question */""",
+  """  var back=txt("button","back",T("חזרה","Back"));back.onclick=mode==="arch"?archive:home;top.appendChild(back);
+  /* opened from a question: go straight back to that same question */""")
+# archive: a search opens the matches without remembering them as opened
+R("""        d.addEventListener("toggle",function(){if(d.open)ARCH.open[it.id]=1;else delete ARCH.open[it.id];});""",
+  """        d.addEventListener("toggle",function(){if(ARCH.q.trim())return;if(d.open)ARCH.open[it.id]=1;else delete ARCH.open[it.id];});""")
+# reset also closes an open mock exam
+R("""      var keepUi=S.ui,keepFav=S.fav;S=normalize(null);S.ui=keepUi;S.fav=keepFav;S.reset=Date.now();save();home();});""",
+  """      var keepUi=S.ui,keepFav=S.fav;S=normalize(null);S.ui=keepUi;S.fav=keepFav;S.reset=Date.now();
+      examState=null;try{localStorage.removeItem(KEY+"-exam");}catch(e){}save();home();});""")
+
+R("""function showIntro(fromQuestion,idx){
+  ttsStop();""", """var INTRO_FROMQ=false,INTRO_IDX=null;
+function showIntro(fromQuestion,idx){
+  INTRO_FROMQ=fromQuestion;INTRO_IDX=idx;
+  ttsStop();""")
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

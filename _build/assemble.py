@@ -22,16 +22,50 @@ html[dir="ltr"] body{direction:ltr}
 .archbody{padding:0 2px 12px}
 .archbody .q{margin-top:4px}
 .archbody .btn.ghost{margin-top:10px}
+html[dir="ltr"] .q.enq .trrow{direction:ltr;text-align:left;justify-content:flex-start}
 '''
 
 enmap = json.load(open('/home/claude/work/en_map.json', encoding='utf-8'))
-code = open('/home/claude/work/code2.js', encoding='utf-8').read()
-code = code.replace('/*ENMAP*/', json.dumps(enmap, ensure_ascii=False).replace('</', '<\\/'), 1)
+
+# content fixes from the QA round of 06/12: item id -> field -> (Hebrew, English)
+FIXES = {
+ 'n3-52': {'e': ('assertRaises כמנהל הקשר (with) תופס את החריגה שנזרקת בתוך הבלוק. ב-<code>assertRaises(div(1, 0), ...)</code> וב-<code>assertEqual(div(1, 0), ...)</code> הפונקציה div(1, 0) רצה לפני הבדיקה, והחריגה מפילה את הטסט. ב-<code>assertTrue(ZeroDivisionError)</code> הפונקציה div לא נקראת בכלל, ו-assertTrue על מחלקה תמיד עובר, כך שהיא לא בודקת כלום.',
+                 'assertRaises as a context manager (with) catches the exception raised inside the block. In <code>assertRaises(div(1, 0), ...)</code> and <code>assertEqual(div(1, 0), ...)</code>, div(1, 0) runs before the check, and the exception breaks the test. In <code>assertTrue(ZeroDivisionError)</code> div is not called at all, and assertTrue on a class always passes, so it checks nothing.')},
+ 'b-e-6': {'e': ('find מחזיר את האינדקס הראשון שבו התו נמצא: n נמצא באינדקס 2. כשלא נמצא (z), find מחזיר -1. startswith בודק את תחילת המחרוזת: "banana" מתחיל ב-"ba".',
+                 'find returns the first index where the character is found: n is at index 2. When it is not found (z), find returns -1. startswith checks the beginning of the string: "banana" starts with "ba".')},
+ 'n2-31': {'e': ('ההשמה p.age = -5 קוראת ל-setter, ששומר ב-_age את max(0, -5) = 0. הקריאה p.age קוראת ל-getter ומחזירה 0.',
+                 'The assignment p.age = -5 calls the setter, which stores max(0, -5) = 0 in _age. Reading p.age calls the getter and returns 0.')},
+ 'n-str2-1': {'e': ('<code>"Z"</code> הוא 90 ו-<code>"a"</code> הוא 97, ולכן מילה שמתחילה באות גדולה "קטנה" יותר ממילה שמתחילה באות קטנה.',
+                    '<code>"Z"</code> is 90 and <code>"a"</code> is 97, so a word that starts with an uppercase letter is "smaller" than a word that starts with a lowercase letter.')},
+ 'b-m-9': {'e': ('הוספת את התיקייה extra עצמה ל-path. עכשיו iota נמצא ישירות בתיקייה שמחפשים בה, ולכן import iota עובד. השמות extra ו-packages לא נמצאים, כי התיקייה ../packages עצמה לא נמצאת ב-sys.path, ולכן שאר הייבואים נכשלים.',
+                 'You added the extra folder itself to the path. Now iota is directly in a folder being searched, so import iota works. The names extra and packages are not found, because the ../packages folder itself is not in sys.path, so the other imports fail.')},
+}
+
+
+def fix_data(line):
+    pre = 'var DATA='
+    body = line[len(pre):].rstrip()
+    assert body.endswith(';')
+    D = json.loads(body[:-1])
+    done = set()
+    for L in D['lessons']:
+        for it in L['items']:
+            for f, (he, en) in FIXES.get(it['id'], {}).items():
+                it[f] = he
+                enmap[he] = en
+                done.add(it['id'])
+    assert done == set(FIXES), set(FIXES) - done
+    return pre + json.dumps(D, ensure_ascii=False).replace('</', '<\\/') + ';'
+
 
 for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claude/work/out_gh.html')]:
     h = open('/home/claude/work/%s.html' % name, encoding='utf-8').read()
     js = open('/home/claude/work/%s.html.js' % name, encoding='utf-8').read()
-    head = '\n'.join(js.split('\n')[:5])
+    lines = js.split('\n')[:5]
+    lines = [fix_data(l) if l.startswith('var DATA=') else l for l in lines]
+    head = '\n'.join(lines)
+    code = open('/home/claude/work/code2.js', encoding='utf-8').read()
+    code = code.replace('/*ENMAP*/', json.dumps(enmap, ensure_ascii=False).replace('</', '<\\/'), 1)
     newjs = head + '\n' + code
     assert h.count(js) == 1
     h = h.replace(js, newjs)
@@ -39,7 +73,7 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="05/12 17:54"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="06/12 08:30"', h, count=1)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
         h = h[a:].lstrip('\n')

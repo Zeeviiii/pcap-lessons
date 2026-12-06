@@ -36,6 +36,7 @@ ok(await p3.evaluate((c)=>decodeState(c).ui.v==='en',code),'transfer code carrie
 await p3.evaluate(()=>{favToggle('oop3',true);home();const rs=[...document.querySelectorAll('.btn.ghost')].find(x=>/Reset/.test(x.textContent));rs.click();rs.dataset.armed=String(Date.now()-1000);rs.click();});
 ok(await p3.evaluate(()=>EN()&&favList().indexOf('oop3')>=0&&totalDone()===0),'reset keeps language and stars, clears progress');
 // backup site: language kept in its own storage across reloads
+await p1.close();await p2.close();await p3.close();
 const g=await ctx.newPage();g.on('pageerror',e=>errs.push(e.message));await g.goto('http://localhost:8766/');await g.waitForTimeout(500);
 await g.evaluate(()=>localStorage.clear());await g.reload();await g.waitForTimeout(500);
 await g.click('.uilang');await g.reload();await g.waitForTimeout(500);ok(await g.evaluate(()=>EN()),'backup site remembers English after reopening');
