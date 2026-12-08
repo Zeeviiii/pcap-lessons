@@ -138,6 +138,9 @@ def fix_data(line):
 
 for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claude/work/out_gh.html')]:
     h = open('/home/claude/work/%s.html' % name, encoding='utf-8').read()
+    _fl = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=JetBrains+Mono:wght@400;700&display=swap">'
+    assert _fl in h
+    h = h.replace(_fl, _fl.replace('<link rel="stylesheet"', '<link rel="stylesheet" media="print" onload="this.media=\'all\'"'))  # fonts never block the first paint
     js = open('/home/claude/work/%s.html.js' % name, encoding='utf-8').read()
     lines = js.split('\n')[:5]
     lines = [fix_data(l) if l.startswith('var DATA=') else l for l in lines]
