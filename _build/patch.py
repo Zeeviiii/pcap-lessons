@@ -670,7 +670,8 @@ R("""    q.push({sec:k,lang:"he",text:"חלק "+(k+1)+". "+plainText(sc.h)+"."})
 # Bidi: "word. word" between two English words inside Hebrew text renders out of order; an RLM after the period keeps the sentences apart
 R('function X(s){return EN()&&s&&EN_MAP[s]!=null?EN_MAP[s]:s;}',
   'function BIDI(s){if(typeof s!=="string"||!/[\\u0590-\\u05FF]/.test(s))return s;'
-  'return s.replace(/(<pre[\\s\\S]*?<\\/pre>|<code[\\s\\S]*?<\\/code>|<[^>]+>)|([A-Za-z0-9_)\\]"\'])([.!?])( +)(?=[A-Za-z_("\'\\[<])/g,function(m,t,a,p,sp){return t?t:a+p+"\\u200f"+sp;})'
+  's=s.replace(/(<pre[\\s\\S]*?<\\/pre>|<code[\\s\\S]*?<\\/code>|<[^>]+>)|([A-Za-z_][\\w.]*\\([^()<>\\n\\u0590-\\u05FF]*\\)(?:\\.[A-Za-z_]\\w*(?:\\([^()<>\\n\\u0590-\\u05FF]*\\))?)*)/g,function(m,t,c){return t?t:"\\u2066"+c+"\\u2069";});'
+  'return s.replace(/(<pre[\\s\\S]*?<\\/pre>|<code[\\s\\S]*?<\\/code>|<[^>]+>)|([A-Za-z0-9_)\\]"\'\\u2069])([.!?])( +)(?=[A-Za-z_("\'\\[<\\u2066])/g,function(m,t,a,p,sp){return t?t:a+p+"\\u200f"+sp;})'
   '.replace(/(<\\/code>)([.!?])( +)(?=<code|[A-Za-z_])/g,"$1$2\\u200f$3");}\n'
   'function X(s){return EN()&&s&&EN_MAP[s]!=null?EN_MAP[s]:BIDI(s);}')
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
