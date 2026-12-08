@@ -19,6 +19,7 @@ def speak(html):
     html = drop_header(html)
     t = re.sub(r'<pre[^>]*>.*?</pre>', ' (ראו את התרשים על המסך.) ', html, flags=re.S)
     t = re.sub(r'__(\w+)__', r' דאנדר \1 ', t); t = re.sub(r'<table[^>]*>', '. ', t); t = re.sub(r'</t[dh]>\s*</tr>', '. ', t); t = re.sub(r'</tr>', '. ', t); t = re.sub(r'</t[dh]>', ', ', t)
+    t = re.sub(r'</(span|li)>', '. ', t)
     t = re.sub(r'<br>', '. ', t); t = re.sub(r'<[^>]+>', '', t)
     for a, b in SAY: t = t.replace(a, b)
     t = t.replace(':.', ':'); t = re.sub(r'\s+', ' ', t); t = t.replace(':.', ':'); t = re.sub(r'\s+([.,:?])', r'\1', t); t = re.sub(r'([.,])\s*[.,]+', r'\1', t)

@@ -1,3 +1,4 @@
+RECORDED_V2 = set()  # step-by-step lessons whose new narration is recorded (audio/<id>-v2.mp3)
 # Builds the two published pages (artifact + GitHub backup) from the recovered builds and the patched code.
 import json, re
 
@@ -28,6 +29,13 @@ html[dir="ltr"] body{direction:ltr}
 .opt,.fb code,.concept code,.exex code{overflow-wrap:anywhere}
 .chk{margin-top:14px;padding:12px 14px;border:2px dashed var(--accent);border-radius:12px;background:var(--opt)}
 .chk .chkh{margin-bottom:6px}
+.flow{display:flex;flex-direction:column;margin:12px 0}
+.flow span{display:block;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--opt)}
+.flow span+span{margin-top:24px;position:relative}
+.flow span+span::before{content:"\2193";position:absolute;top:-23px;left:50%;transform:translateX(-50%);color:var(--accent);font-weight:700;font-size:18px;line-height:20px}
+.mem{border:2px solid var(--accent);border-radius:12px;padding:8px 12px;background:var(--accent-soft);margin:8px 0 12px}
+.mem ol{margin:0;padding-inline-start:22px}.mem li{margin:5px 0}
+.tbl>tbody{display:table;width:100%}
 .chk .btn{margin-top:8px}
 .tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92em;display:block;overflow-x:auto}
 .tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
@@ -115,7 +123,7 @@ def fix_data(line):
             try:
                 import json as _j, re as _r
                 _n = _j.load(open('narr.json'))[L['id']]
-                _parts = _r.split(r'\n\nחלק \d+:', _n)
+                _parts = _r.split(r'\n\n(?=חלק \d+:|מה לזכור\.)', _n)
                 if len(_parts) == len(secs):
                     L['aw'] = [len(p) for p in _parts]
             except Exception as _e:
@@ -139,13 +147,29 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 08:10"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 14:30"', h, count=1)
     # new narration for the step-by-step lessons: new file names, so no old offline copy is played
+    # step-by-step lessons not recorded yet: no old recording (it no longer matches); browser speech reads the new text
+    for _id in ('oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 'test2', 'team2'):
+        if _id not in RECORDED_V2:
+            _n0 = len(h)
+            h = re.sub(r'"%s": "audio/%s\.mp3", |, "%s": "audio/%s\.mp3"(?=\})' % (_id, _id, _id, _id), '', h, count=1)
+            assert len(h) < _n0, _id
     for _id in ('oop3', 'oop4', 'oop5'):
         assert ('"audio/%s.mp3"' % _id) in h
         h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v3.mp3"' % _id)
     # new PDFs for the step-by-step lessons (new names / new assets, so no old offline copy is shown)
-    NEWPDF = {'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/a61777e7b18fb934cfa816f53dd98c75'),
+    NEWPDF = {'oop1': ('/_blob/e95256452f2e311055ffc47bbd83f3a0', '/_blob/bb8a2d756d26df9c558d5f44c0a11083'),
+              'oop2': ('/_blob/9b6217812af80e357c82d68fd7abc05a', '/_blob/35f646535aaa37e80b65cf8d9574edd7'),
+              'adv1': ('/_blob/8ecc408b8430102688f7ef080586293d', '/_blob/8d46d4074ebcd8e6e0770f68b7b2e842'),
+              'adv3': ('/_blob/98f4330f21627776cab5fc1712d75d2e', '/_blob/db67793c18cc2d6dd0bf8b4d12ad7609'),
+              'adv2': ('/_blob/43b5eec33eb0ce7db93ece04f2c63c4e', '/_blob/6d1128cc58ab8b13b12e2d825616db0c'),
+              'io1': ('/_blob/ffaa5d26dd54214479bab9d33ab8b5c7', '/_blob/219d44a814db06783200fadb50ee1ec3'),
+              'io2': ('/_blob/f3240e554c9039d753ec5f824fdb42a4', '/_blob/49b758765b35abb52c197329f05cc9a1'),
+              'test1': ('/_blob/bd02a2442c6b7513f773c95103952eab', '/_blob/414811439a72d4a241a7fe6df9ad4789'),
+              'test2': ('/_blob/19ec18428a0807316abc7f90e971c877', '/_blob/3809faf6ee94d88660ef92eee0263f75'),
+              'team2': ('/_blob/4b25066984f6f1d81e5b104e4dff46fc', '/_blob/6ffe37e21dc090f7a63cb68d5f7a779a'),
+              'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/a61777e7b18fb934cfa816f53dd98c75'),
               'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/68ec9db311c517e90fe4ebc4080838d3'),
               'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/6000c03cd5335e0dd256ee784d70a555')}
     for _id, (_old, _new) in NEWPDF.items():

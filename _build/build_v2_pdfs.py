@@ -130,6 +130,12 @@ bdi{unicode-bidi:isolate}
 .traps li{margin:1mm 0}
 .traps bdi{font-family:'DejaVu Sans Mono',monospace;font-size:8.6pt;color:#0b4a45}
 .pb{break-after:page}
+.flow{margin:2mm 0}
+.flow span{display:block;border:1px solid #c5d4d7;border-radius:2mm;padding:1.5mm 2.5mm;background:#f6fafa;break-inside:avoid}
+.flow span+span{margin-top:5.5mm;position:relative}
+.flow span+span::before{content:"\\2193";position:absolute;top:-5.2mm;left:50%;transform:translateX(-50%);color:#0f766e;font-weight:700}
+.mem{border:1.5px solid #0f766e;border-radius:3mm;padding:2mm 3mm;background:#dff3f0;margin:1.5mm 0 3mm;break-inside:avoid}
+.mem ol{margin:0;padding-right:5mm}.mem li{margin:1mm 0}
 .sec{margin:0 0 5mm}
 .outl{font-size:8.5pt;color:#53696f;font-weight:700;margin-top:1mm}
 pre.out{direction:ltr;text-align:left;border:1px dashed #c5d4d7;border-radius:2mm;font-family:'DejaVu Sans Mono',monospace;font-size:8.4pt;padding:1.5mm 3mm;margin:.5mm 0 0;white-space:pre-wrap;word-break:break-word}
@@ -199,8 +205,9 @@ def build(num, L):
             s.append(f'<div class="concept"><b>לזכור:</b> {it["c"]}</div>')
         s.append("</div>")
         parts.append("".join(s))
-    parts.append('<div class="traps"><h2>מלכודות לזכור</h2><ul>' +
-                 "".join(f"<li>{iso(t)}</li>" for t in TRAPS.get(L["id"], [])) + "</ul></div>")
+    if TRAPS.get(L["id"]):
+        parts.append('<div class="traps"><h2>מלכודות לזכור</h2><ul>' +
+                     "".join(f"<li>{iso(t)}</li>" for t in TRAPS[L["id"]]) + "</ul></div>")
     return ('<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><style>' +
             CSS.replace("FONT", FONT_DIR.as_uri()) + "</style></head><body>" + "".join(parts) + "</body></html>")
 

@@ -665,5 +665,7 @@ R("""באפליקציה האתר צריך אינטרנט. לטיסה: פותחי
 R("""  seq.forEach(function(x,k){dots.appendChild(el("i",(isDone(x.id)&&mode==="lesson"?"d ":"")+(k===pos?"c":"")));});""",
   """  var DW=20,d0=seq.length>DW?Math.max(0,Math.min(pos-Math.floor(DW/2),seq.length-DW)):0;
   seq.forEach(function(x,k){if(k<d0||k>=d0+DW)return;dots.appendChild(el("i",(isDone(x.id)&&mode==="lesson"?"d ":"")+(k===pos?"c":"")));});""")
+R("""    q.push({sec:k,lang:"he",text:"חלק "+(k+1)+". "+plainText(sc.h)+"."});""",
+  """    q.push({sec:k,lang:"he",text:(L.v2?"":"חלק "+(k+1)+". ")+plainText(sc.h)+"."});""")
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

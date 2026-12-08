@@ -149,3 +149,12 @@ INTROS = {
                 'Now every call to the constructor creates a new list, so <code>a</code> and <code>b</code> have separate lists. Only <code>a</code>\'s changed.')}},
 ],
 }
+
+
+# lessons 10-11 and 15-22 (built 08/12)
+from intros_more import MORE
+INTROS.update(MORE)
+from intros_more_b import MORE_B
+INTROS.update(MORE_B)
+from intros_more_c import MORE_C
+INTROS.update(MORE_C)
