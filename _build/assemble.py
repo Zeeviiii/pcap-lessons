@@ -24,6 +24,12 @@ html[dir="ltr"] body{direction:ltr}
 .archbody .btn.ghost{margin-top:10px}
 /* iPhone zooms the page into any text box under 16px: the paste boxes stay at 16px */
 .codebox{font-size:16px}
+.chk{margin-top:14px;padding:12px 14px;border:2px dashed var(--accent);border-radius:12px;background:var(--opt)}
+.chk .chkh{margin-bottom:6px}
+.chk .btn{margin-top:8px}
+.tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92em;display:block;overflow-x:auto}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
+.tbl th{background:var(--accent-soft)}
 html[dir="ltr"] .q.enq .trrow{direction:ltr;text-align:left;justify-content:flex-start}
 '''
 
@@ -57,6 +63,31 @@ def fix_data(line):
                 enmap[he] = en
                 done.add(it['id'])
     assert done == set(FIXES), set(FIXES) - done
+    # step-by-step lesson explanations (v2), Hebrew in the data, English in the map
+    import sys
+    sys.path.insert(0, '/home/claude/work')
+    from intros_v2 import INTROS
+    seen = set()
+    for L in D['lessons']:
+        if L['id'] in INTROS:
+            secs = []
+            for s in INTROS[L['id']]:
+                sec = {}
+                for f in ('h', 't'):
+                    sec[f] = s[f][0]; enmap[s[f][0]] = s[f][1]
+                for f in ('code', 'out'):
+                    if s.get(f): sec[f] = s[f]
+                if s.get('chk'):
+                    c = s['chk']; ck = {}
+                    for f in ('q', 'a', 'e'):
+                        v = c[f]
+                        if isinstance(v, tuple): ck[f] = v[0]; enmap[v[0]] = v[1]
+                        else: ck[f] = v
+                    if c.get('code'): ck['code'] = c['code']
+                    sec['chk'] = ck
+                secs.append(sec)
+            L['intro'] = secs; L['v2'] = 1; seen.add(L['id'])
+    assert seen == set(INTROS), set(INTROS) - seen
     return pre + json.dumps(D, ensure_ascii=False).replace('</', '<\\/') + ';'
 
 
@@ -75,7 +106,7 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="06/12 08:50"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 07:30"', h, count=1)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
         h = h[a:].lstrip('\n')

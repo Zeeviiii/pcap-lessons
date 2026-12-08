@@ -585,5 +585,33 @@ function showIntro(fromQuestion,idx){
   INTRO_FROMQ=fromQuestion;INTRO_IDX=idx;
   ttsStop();""")
 
+
+# ---------- step-by-step lessons (v2): mini-checks, and no Hebrew narration that no longer matches the text ----------
+R("""  if(!EN()){var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
+  app.appendChild(pw);}else{TTS.ui=null;AUD.el=null;}""",
+  """  if(!EN()&&!L.v2){var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
+  app.appendChild(pw);}else{TTS.ui=null;AUD.el=null;}""")
+R("""    if(sct.out){c.appendChild(txt("div","outl",T("פלט:","Output:")));var o=el("div","out");o.textContent=X(sct.out);c.appendChild(o);}
+    app.appendChild(c);""",
+  """    if(sct.out){c.appendChild(txt("div","outl",T("פלט:","Output:")));var o=el("div","out");o.textContent=X(sct.out);c.appendChild(o);}
+    if(sct.chk)c.appendChild(miniCheck(sct.chk));
+    app.appendChild(c);""")
+R("""var INTRO_FROMQ=false,INTRO_IDX=null;""",
+  """var INTRO_FROMQ=false,INTRO_IDX=null;
+/* a quick check after each part: answer in your head, then tap to see the answer and why */
+function miniCheck(ck){
+  var b=el("div","chk");
+  b.appendChild(el("div","chkh","<b>"+T("✏️ בדיקה קטנה","✏️ Quick check")+"</b> "+X(ck.q)));
+  if(ck.code){var pre=el("pre","code");pre.textContent=X(ck.code);b.appendChild(pre);}
+  var ans=el("div","fb ok");ans.hidden=true;
+  var a=txt("span","",X(ck.a));setDir(a,a.textContent);
+  ans.appendChild(el("b","",T("התשובה: ","Answer: ")));ans.appendChild(a);ans.appendChild(el("div","exex",X(ck.e)));
+  var sb=txt("button","btn alt",T("הצג תשובה","Show the answer"));sb.setAttribute("aria-expanded","false");
+  sb.onclick=function(){ans.hidden=!ans.hidden;sb.setAttribute("aria-expanded",ans.hidden?"false":"true");sb.textContent=ans.hidden?T("הצג תשובה","Show the answer"):T("הסתר תשובה","Hide the answer");};
+  b.appendChild(sb);b.appendChild(ans);return b;
+}""")
+
+R("""    c.appendChild(txt("h2","",(k+1)+". "+X(sct.h)));""","""    c.appendChild(txt("h2","",(L.v2?"":(k+1)+". ")+X(sct.h)));""")
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)
