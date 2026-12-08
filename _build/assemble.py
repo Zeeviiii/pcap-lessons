@@ -27,7 +27,7 @@ html[dir="ltr"] body{direction:ltr}
 /* iPhone zooms the page into any text box under 16px: the paste boxes stay at 16px */
 .codebox{font-size:16px}
 .dots{overflow:hidden}
-.opt,.fb code,.concept code,.exex code{overflow-wrap:anywhere}
+.opt,.fb code,.concept code,.exex code,:not(pre)>code{overflow-wrap:anywhere}
 .chk{margin-top:14px;padding:12px 14px;border:2px dashed var(--accent);border-radius:12px;background:var(--opt)}
 .chk .chkh{margin-bottom:6px}
 .flow{display:flex;flex-direction:column;margin:12px 0}

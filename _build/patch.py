@@ -623,7 +623,7 @@ R("""  var ok=false;try{ok=localStorage.getItem(KEY+"-offline")===OFFLINE_CACHE;
     var files=offlineFiles(),done=0,bad=0;
     caches.open(OFFLINE_CACHE).then(function(cache){""",
 """  var READY=T("מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.","Ready: the lessons, PDFs and recordings are saved on the device. You can study on a flight too.");
-  var FIRST=T("מורידים פעם אחת (כ-45MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט.","Download once (about 45MB, Wi-Fi is better), and then everything works without internet.");
+  var FIRST=T("מורידים פעם אחת (כ-85MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט.","Download once (about 85MB, Wi-Fi is better), and then everything works without internet.");
   var st=txt("p","muted",T("בודק מה כבר שמור במכשיר...","Checking what is already saved on the device..."));
   c.appendChild(st);
   if(!("caches" in window)){st.textContent=T("הדפדפן הזה לא תומך בשמירה לשימוש בלי אינטרנט. נסה ב-Safari.","This browser cannot save for offline use. Try Safari.");return c;}
