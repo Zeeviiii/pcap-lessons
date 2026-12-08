@@ -37,8 +37,8 @@ GLOSSARY = [
     ("setattr", "שם ערך בתכונה לפי שם"),
     ("__dict__", "מילון התכונות של אובייקט או מחלקה"),
     ("__name__", "שם המחלקה"),
-    ("__module__", "שם הקובץ שבו המחלקה הוגדרה"),
-    ("__bases__", "טאפל של מחלקות האב"),
+    ("__module__", "שם המודול שבו המחלקה הוגדרה"),
+    ("__bases__", "טאפל של ההורים הישירים"),
     ("type", "מחזיר את המחלקה של אובייקט"),
     ("object", "המחלקה שכל מחלקה יורשת ממנה"),
     ("encapsulation", "כימוס: הסתרת המצב הפנימי"),
@@ -105,9 +105,9 @@ h2{font-size:12.5pt;font-weight:700;margin:0 0 2mm;color:#0f766e}
 .sub{color:#53696f;font-size:9.5pt;margin-bottom:4mm}
 .how{background:#fff7e0;border-right:1.2mm solid #d97706;border-radius:1.5mm;padding:2mm 3mm;margin:0 0 4mm;font-size:9.5pt}
 table.gl{width:100%;border-collapse:collapse;font-size:9pt}
-table.gl td{border-bottom:1px solid #d3dfe2;padding:1.2mm 1.5mm;vertical-align:top}
+table.gl td{border-bottom:1px solid #d3dfe2;padding:.8mm 1.5mm;vertical-align:top;line-height:1.35}
 table.gl td.t{width:32%;direction:ltr;text-align:left;font-family:'DejaVu Sans Mono',monospace;font-size:8.5pt;color:#0b4a45}
-table.tbl{width:100%;border-collapse:collapse;font-size:9pt;margin:1.5mm 0}
+table.tbl{width:100%;border-collapse:collapse;font-size:9pt;margin:1.5mm 0;break-inside:avoid}
 table.tbl th,table.tbl td{border:1px solid #d3dfe2;padding:1mm 1.5mm;text-align:right;vertical-align:top}
 table.tbl th{background:#dff3f0}
 .step{border:1px solid #d3dfe2;border-radius:3mm;padding:3mm 3.5mm;margin:0 0 4mm;break-inside:avoid}
@@ -124,10 +124,11 @@ table.tbl th{background:#dff3f0}
 .akey{border:1px solid #d3dfe2;border-radius:2.5mm;padding:2mm 3mm;margin:0 0 3mm;break-inside:avoid}
 pre.code{direction:ltr;text-align:left;background:#f4f7f8;border:1px solid #d3dfe2;border-radius:2mm;
   font-family:'DejaVu Sans Mono',monospace;font-size:8.6pt;line-height:1.45;padding:2mm 3mm;margin:1.5mm 0;white-space:pre-wrap;word-break:break-word}
-code{direction:ltr;unicode-bidi:isolate;font-family:'DejaVu Sans Mono',monospace;font-size:8.6pt;background:#e3eeef;color:#0b4a45;padding:0 1mm;border-radius:1mm}
+code{direction:ltr;unicode-bidi:isolate;white-space:nowrap;font-family:'DejaVu Sans Mono',monospace;font-size:8.6pt;background:#e3eeef;color:#0b4a45;padding:0 1mm;border-radius:1mm}
 bdi{unicode-bidi:isolate}
 .traps{border:1.5px solid #0f766e;border-radius:3mm;padding:3mm 4mm;break-inside:avoid}
 .traps li{margin:1mm 0}
+.traps bdi{font-family:'DejaVu Sans Mono',monospace;font-size:8.6pt;color:#0b4a45}
 .pb{break-after:page}
 .sec{margin:0 0 5mm}
 .outl{font-size:8.5pt;color:#53696f;font-weight:700;margin-top:1mm}
@@ -186,8 +187,6 @@ def build(num, L):
     parts.append('<div class="pb"></div><h1>שאלות</h1>')
     for j, it in enumerate(L["items"]):
         s = [f'<div class="step"><div class="num">שלב {j + 1} מתוך {len(L["items"])}</div>']
-        if it.get("c"):
-            s.append(f'<div class="concept"><b>לזכור:</b> {it["c"]}</div>')
         if it.get("code"):
             s.append(code_html(it["code"]))
         s.append(f'<div class="q">{iso(it["q"])}</div>')
@@ -195,7 +194,10 @@ def build(num, L):
         s.append('<div class="opts">' + "".join(
             f'<span>{letters[k]}.&nbsp;{opt_html(o)}</span>' for k, o in enumerate(sorted(it["o"]))) + "</div>")
         s.append('<div class="ans"><b>התשובה:</b> ' + " ".join(opt_html(o) for o in it["o"][:it.get("k", 1)]) +
-                 f'<br>{it["e"]}</div></div>')
+                 f'<br>{it["e"]}</div>')
+        if it.get("c"):
+            s.append(f'<div class="concept"><b>לזכור:</b> {it["c"]}</div>')
+        s.append("</div>")
         parts.append("".join(s))
     parts.append('<div class="traps"><h2>מלכודות לזכור</h2><ul>' +
                  "".join(f"<li>{iso(t)}</li>" for t in TRAPS.get(L["id"], [])) + "</ul></div>")

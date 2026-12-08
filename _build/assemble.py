@@ -24,6 +24,8 @@ html[dir="ltr"] body{direction:ltr}
 .archbody .btn.ghost{margin-top:10px}
 /* iPhone zooms the page into any text box under 16px: the paste boxes stay at 16px */
 .codebox{font-size:16px}
+.dots{overflow:hidden}
+.opt,.fb code,.concept code,.exex code{overflow-wrap:anywhere}
 .chk{margin-top:14px;padding:12px 14px;border:2px dashed var(--accent);border-radius:12px;background:var(--opt)}
 .chk .chkh{margin-bottom:6px}
 .chk .btn{margin-top:8px}
@@ -47,6 +49,15 @@ FIXES = {
                     '<code>"Z"</code> is 90 and <code>"a"</code> is 97, so a word that starts with an uppercase letter is "smaller" than a word that starts with a lowercase letter.')},
  'b-m-9': {'e': ('הוספת את התיקייה extra עצמה ל-path. עכשיו iota נמצא ישירות בתיקייה שמחפשים בה, ולכן import iota עובד. השמות extra ו-packages לא נמצאים, כי התיקייה ../packages עצמה לא נמצאת ב-sys.path, ולכן שאר הייבואים נכשלים.',
                  'You added the extra folder itself to the path. Now iota is directly in a folder being searched, so import iota works. The names extra and packages are not found, because the ../packages folder itself is not in sys.path, so the other imports fail.')},
+ '8-0': {'e': ('Python מחליף את השם ל-<code>_A__s</code>, ולכן <code>hasattr</code> עם <code>"__s"</code> נותן <code>False</code>.',
+                'Python changes the name to <code>_A__s</code>, so <code>hasattr</code> with <code>"__s"</code> gives <code>False</code>.')},
+ 'n-oop5-4': {'c': ('בדיקה בבנאי: אם הערך לא תקין, <code>raise ValueError("...")</code> עוצר את הבנאי, ולא מקבלים אובייקט. <code>print(e)</code> מדפיס את ההודעה שבסוגריים.',
+                    'A check in the constructor: if the value is not valid, <code>raise ValueError("...")</code> stops the constructor, and you do not get an object. <code>print(e)</code> prints the message in the parentheses.')},
+}
+
+# the same note text shared by several items: old Hebrew -> (new Hebrew, new English)
+NOTE_FIXES = {
+ 'טאפל של האבות, ו-<code>__module__</code>': ('טאפל של ההורים הישירים, ו-<code>__module__</code>', 'is a tuple of the direct parents, and <code>__module__</code>', 'is a tuple of the parents, and <code>__module__</code>'),
 }
 
 
@@ -63,6 +74,20 @@ def fix_data(line):
                 enmap[he] = en
                 done.add(it['id'])
     assert done == set(FIXES), set(FIXES) - done
+    nf = 0
+    for L in D['lessons']:
+        for it in L['items']:
+            for f in ('c', 'e'):
+                v = it.get(f) or ''
+                for a, (b, en_new, en_old) in NOTE_FIXES.items():
+                    if a in v:
+                        en = enmap.get(v)
+                        it[f] = v.replace(a, b)
+                        if en:
+                            assert en_old in en, en
+                            enmap[it[f]] = en.replace(en_old, en_new)
+                        nf += 1
+    print('note fixes', nf)
     # step-by-step lesson explanations (v2), Hebrew in the data, English in the map
     import sys
     sys.path.insert(0, '/home/claude/work')
@@ -114,15 +139,15 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 07:10"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 08:00"', h, count=1)
     # new narration for the step-by-step lessons: new file names, so no old offline copy is played
     for _id in ('oop3', 'oop4', 'oop5'):
         assert ('"audio/%s.mp3"' % _id) in h
         h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v2.mp3"' % _id)
     # new PDFs for the step-by-step lessons (new names / new assets, so no old offline copy is shown)
-    NEWPDF = {'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/1fc5aceaea105b15201ee2864074f2a0'),
-              'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/b140806654e3149fcbae76d2f04e97f3'),
-              'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/e0414008843840eab18a189836e42789')}
+    NEWPDF = {'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/a61777e7b18fb934cfa816f53dd98c75'),
+              'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/68ec9db311c517e90fe4ebc4080838d3'),
+              'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/6000c03cd5335e0dd256ee784d70a555')}
     for _id, (_old, _new) in NEWPDF.items():
         for a, b in (('"%s"' % _old, '"%s"' % _new), ('"pdf/lesson_%s.pdf"' % _id, '"pdf/lesson_%s-v2.pdf"' % _id)):
             h = h.replace(a, b)

@@ -611,5 +611,59 @@ R("""    c.appendChild(txt("h2","",(k+1)+". "+X(sct.h)));""","""    c.appendChil
 
 R("""var w=[],tot=0;L.intro.forEach(function(sc){var n=plainText(sc.h).length+plainText(sc.t).length+20;w.push(n);tot+=n;});""",
   """var w=[],tot=0;L.intro.forEach(function(sc,k){var n=(L.aw&&L.aw[k])||(plainText(sc.h).length+plainText(sc.t).length+20);w.push(n);tot+=n;});""")
+# ---------- offline: "ready" only when every current file is really in the cache ----------
+R("""  var ok=false;try{ok=localStorage.getItem(KEY+"-offline")===OFFLINE_CACHE;}catch(e){}
+  var READY=T("מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.","Ready: the lessons, PDFs and recordings are saved on the device. You can study on a flight too.");
+  var st=txt("p","muted",ok?READY:T("מורידים פעם אחת (כ-35MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט. אחרי עדכון של האתר מורידים שוב.","Download once (about 35MB, Wi-Fi is better), and then everything works without internet. After a site update, download again."));
+  c.appendChild(st);
+  if(!("caches" in window)){st.textContent=T("הדפדפן הזה לא תומך בשמירה לשימוש בלי אינטרנט. נסה ב-Safari.","This browser cannot save for offline use. Try Safari.");return c;}
+  var b=txt("button","btn alt",ok?T("הורדה מחדש","Download again"):T("הורדה לשימוש בלי אינטרנט","Download for offline use"));
+  b.onclick=function(){
+    if(b.disabled)return;b.disabled=true;
+    var files=offlineFiles(),done=0,bad=0;
+    caches.open(OFFLINE_CACHE).then(function(cache){""",
+"""  var READY=T("מוכן: השיעורים, ה-PDF וההקלטות שמורים במכשיר. אפשר ללמוד גם בטיסה.","Ready: the lessons, PDFs and recordings are saved on the device. You can study on a flight too.");
+  var FIRST=T("מורידים פעם אחת (כ-45MB, עדיף בוויי-פיי), ואחר כך הכל עובד גם בלי אינטרנט.","Download once (about 45MB, Wi-Fi is better), and then everything works without internet.");
+  var st=txt("p","muted",T("בודק מה כבר שמור במכשיר...","Checking what is already saved on the device..."));
+  c.appendChild(st);
+  if(!("caches" in window)){st.textContent=T("הדפדפן הזה לא תומך בשמירה לשימוש בלי אינטרנט. נסה ב-Safari.","This browser cannot save for offline use. Try Safari.");return c;}
+  var b=txt("button","btn alt",T("הורדה לשימוש בלי אינטרנט","Download for offline use"));
+  var missing=null;
+  /* the real check: every file this version needs is in the cache (a site update adds new files) */
+  function check(){
+    var files=offlineFiles();
+    return caches.open(OFFLINE_CACHE).then(function(cache){
+      return Promise.all(files.map(function(f){return cache.match(f).then(function(r){return r?null:f;});}));
+    }).then(function(r){
+      missing=r.filter(function(x){return x;});
+      if(!missing.length){st.textContent=READY;b.textContent=T("הורדה מחדש","Download again");}
+      else if(missing.length<files.length){st.textContent=T("יש עדכון באתר: "+missing.length+" קבצים חדשים עוד לא שמורים במכשיר. לחץ כדי להוריד אותם.","The site was updated: "+missing.length+" new files are not saved on the device yet. Tap to download them.");b.textContent=T("הורדת העדכון","Download the update");}
+      else{st.textContent=FIRST;b.textContent=T("הורדה לשימוש בלי אינטרנט","Download for offline use");}
+    }).catch(function(){st.textContent=FIRST;});
+  }
+  check();
+  b.onclick=function(){
+    if(b.disabled)return;b.disabled=true;
+    var all=offlineFiles(),files=(missing&&missing.length)?missing:all,done=0,bad=0;
+    caches.open(OFFLINE_CACHE).then(function(cache){""")
+R("""      if(bad){st.textContent=T(bad+" קבצים לא ירדו. בדוק חיבור ולחץ שוב.",bad+" files did not download. Check the connection and tap again.");return;}
+      try{localStorage.setItem(KEY+"-offline",OFFLINE_CACHE);}catch(e){}
+      st.textContent=READY;b.textContent=T("הורדה מחדש","Download again");""",
+"""      if(bad){st.textContent=T(bad+" קבצים לא ירדו. בדוק חיבור ולחץ שוב.",bad+" files did not download. Check the connection and tap again.");missing=null;check();return;}
+      try{localStorage.setItem(KEY+"-offline",OFFLINE_CACHE);}catch(e){}
+      /* drop old files this version no longer uses (old recordings and PDFs) */
+      caches.open(OFFLINE_CACHE).then(function(cache){return cache.keys().then(function(ks){
+        var keep={};all.forEach(function(f){keep[new URL(f,location.href).href]=1;});
+        ks.forEach(function(k){var u=k.url.split("?")[0];if(!keep[u]&&!/\\/(index\\.html)?$/.test(new URL(u).pathname))cache.delete(k);});
+      });}).catch(function(){});
+      missing=[];st.textContent=READY;b.textContent=T("הורדה מחדש","Download again");""")
+R("""  c.appendChild(txt("p","muted",T("טיפ: Share > Add to Home Screen, ואז פותחים מהאייקון במסך הבית.","Tip: Share > Add to Home Screen, then open it from the icon on the home screen.")));""",
+"""  c.appendChild(txt("p","muted",T("טיפ לאייפון: קודם Share > Add to Home Screen, פותחים מהאייקון במסך הבית, ומורידים שם. לפני הטיסה: מצב טיסה ובדיקה שהכל נפתח.","iPhone tip: first Share > Add to Home Screen, open it from the home screen icon, and download there. Before the flight: airplane mode and check that everything opens.")));""")
+R("""באפליקציה האתר צריך אינטרנט. לטיסה: פותחים ב-Safari את אתר הגיבוי, לוחצים שם \\"הורדה לשימוש בלי אינטרנט\\", ואז Share > Add to Home Screen.","In the app the site needs internet. For a flight: open the backup site in Safari, tap \\"Download for offline use\\" there, then Share > Add to Home Screen.""",
+"""באפליקציה האתר צריך אינטרנט. לטיסה: פותחים ב-Safari את אתר הגיבוי, Share > Add to Home Screen, פותחים מהאייקון, ושם לוחצים \\"הורדה לשימוש בלי אינטרנט\\".","In the app the site needs internet. For a flight: open the backup site in Safari, Share > Add to Home Screen, open it from the icon, and tap \\"Download for offline use\\" there.""")
+# ---------- QA 08/12: long reviews (dots window), narrow options, re-download skips the cache ----------
+R("""  seq.forEach(function(x,k){dots.appendChild(el("i",(isDone(x.id)&&mode==="lesson"?"d ":"")+(k===pos?"c":"")));});""",
+  """  var DW=20,d0=seq.length>DW?Math.max(0,Math.min(pos-Math.floor(DW/2),seq.length-DW)):0;
+  seq.forEach(function(x,k){if(k<d0||k>=d0+DW)return;dots.appendChild(el("i",(isDone(x.id)&&mode==="lesson"?"d ":"")+(k===pos?"c":"")));});""")
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

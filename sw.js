@@ -45,6 +45,11 @@ self.addEventListener("fetch", function (e) {
     }));
     return;
   }
+  /* "download again" asks for a fresh copy: go to the network, keep the saved copy only as a fallback */
+  if (req.cache === "reload") {
+    e.respondWith(fetch(req).catch(function () { return caches.match(req.url, { ignoreSearch: true }); }));
+    return;
+  }
   e.respondWith(caches.match(req.url, { ignoreSearch: true }).then(function (hit) {
     if (hit) return rangeResponse(req, hit);
     return fetch(req);
