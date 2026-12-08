@@ -1,4 +1,5 @@
-RECORDED_V2 = set()  # step-by-step lessons whose new narration is recorded (audio/<id>-v2.mp3)
+AUD_OOP = {'oop4': 'v3'}  # oop4-v4 came back cut short; keep v3 until re-recorded
+RECORDED_V2 = {'oop1'}  # step-by-step lessons whose new narration is recorded (audio/<id>-v2.mp3)
 # Builds the two published pages (artifact + GitHub backup) from the recovered builds and the patched code.
 import json, re
 
@@ -147,17 +148,21 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 14:30"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 13:45"', h, count=1)
     # new narration for the step-by-step lessons: new file names, so no old offline copy is played
     # step-by-step lessons not recorded yet: no old recording (it no longer matches); browser speech reads the new text
     for _id in ('oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 'test2', 'team2'):
+        if _id in RECORDED_V2:
+            assert ('"audio/%s.mp3"' % _id) in h
+            h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v2.mp3"' % _id)
+            continue
         if _id not in RECORDED_V2:
             _n0 = len(h)
             h = re.sub(r'"%s": "audio/%s\.mp3", |, "%s": "audio/%s\.mp3"(?=\})' % (_id, _id, _id, _id), '', h, count=1)
             assert len(h) < _n0, _id
     for _id in ('oop3', 'oop4', 'oop5'):
         assert ('"audio/%s.mp3"' % _id) in h
-        h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v3.mp3"' % _id)
+        h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-%s.mp3"' % (_id, AUD_OOP.get(_id, 'v4')))
     # new PDFs for the step-by-step lessons (new names / new assets, so no old offline copy is shown)
     NEWPDF = {'oop1': ('/_blob/e95256452f2e311055ffc47bbd83f3a0', '/_blob/bb8a2d756d26df9c558d5f44c0a11083'),
               'oop2': ('/_blob/9b6217812af80e357c82d68fd7abc05a', '/_blob/35f646535aaa37e80b65cf8d9574edd7'),
@@ -169,11 +174,11 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
               'test1': ('/_blob/bd02a2442c6b7513f773c95103952eab', '/_blob/414811439a72d4a241a7fe6df9ad4789'),
               'test2': ('/_blob/19ec18428a0807316abc7f90e971c877', '/_blob/3809faf6ee94d88660ef92eee0263f75'),
               'team2': ('/_blob/4b25066984f6f1d81e5b104e4dff46fc', '/_blob/6ffe37e21dc090f7a63cb68d5f7a779a'),
-              'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/a61777e7b18fb934cfa816f53dd98c75'),
-              'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/68ec9db311c517e90fe4ebc4080838d3'),
-              'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/6000c03cd5335e0dd256ee784d70a555')}
+              'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/160058c72e60b12ab33ab0126936ad35'),
+              'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/bfae2f17cb55657a000e4c1236c3bc57'),
+              'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/b06a398521e35c9f973c989a845b28f5')}
     for _id, (_old, _new) in NEWPDF.items():
-        for a, b in (('"%s"' % _old, '"%s"' % _new), ('"pdf/lesson_%s.pdf"' % _id, '"pdf/lesson_%s-v2.pdf"' % _id)):
+        for a, b in (('"%s"' % _old, '"%s"' % _new), ('"pdf/lesson_%s.pdf"' % _id, '"pdf/lesson_%s-%s.pdf"' % (_id, 'v3' if _id in ('oop3', 'oop4', 'oop5') else 'v2'))):
             h = h.replace(a, b)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
