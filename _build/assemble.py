@@ -154,7 +154,9 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 13:45"', h, count=1)
+    import datetime as _dt, zoneinfo as _zi
+    _built = _dt.datetime.now(_zi.ZoneInfo('Asia/Jerusalem')).strftime('%d/%m %H:%M')  # stamped on every build
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="%s"' % _built, h, count=1)
     # new narration for the step-by-step lessons: new file names, so no old offline copy is played
     # step-by-step lessons not recorded yet: no old recording (it no longer matches); browser speech reads the new text
     for _id in ('oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 'test2', 'team2'):
