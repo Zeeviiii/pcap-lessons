@@ -1,5 +1,5 @@
-AUD_OOP = {'oop4': 'v3'}  # oop4-v4 came back cut short; keep v3 until re-recorded
-RECORDED_V2 = {'oop1'}  # step-by-step lessons whose new narration is recorded (audio/<id>-v2.mp3)
+AUD_OOP = {}
+RECORDED_V2 = {'oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 'test2', 'team2'}  # step-by-step lessons whose new narration is recorded (audio/<id>-v2.mp3)
 # Builds the two published pages (artifact + GitHub backup) from the recovered builds and the patched code.
 import json, re
 
