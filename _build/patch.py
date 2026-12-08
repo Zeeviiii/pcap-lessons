@@ -587,10 +587,6 @@ function showIntro(fromQuestion,idx){
 
 
 # ---------- step-by-step lessons (v2): mini-checks, and no Hebrew narration that no longer matches the text ----------
-R("""  if(!EN()){var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
-  app.appendChild(pw);}else{TTS.ui=null;AUD.el=null;}""",
-  """  if(!EN()&&!L.v2){var pw=el("div","playerwrap");pw.appendChild(txt("div","muted","אפשר גם להקשיב להסבר:"));pw.appendChild(ttsPlayer(L));
-  app.appendChild(pw);}else{TTS.ui=null;AUD.el=null;}""")
 R("""    if(sct.out){c.appendChild(txt("div","outl",T("פלט:","Output:")));var o=el("div","out");o.textContent=X(sct.out);c.appendChild(o);}
     app.appendChild(c);""",
   """    if(sct.out){c.appendChild(txt("div","outl",T("פלט:","Output:")));var o=el("div","out");o.textContent=X(sct.out);c.appendChild(o);}
@@ -613,5 +609,7 @@ function miniCheck(ck){
 
 R("""    c.appendChild(txt("h2","",(k+1)+". "+X(sct.h)));""","""    c.appendChild(txt("h2","",(L.v2?"":(k+1)+". ")+X(sct.h)));""")
 
+R("""var w=[],tot=0;L.intro.forEach(function(sc){var n=plainText(sc.h).length+plainText(sc.t).length+20;w.push(n);tot+=n;});""",
+  """var w=[],tot=0;L.intro.forEach(function(sc,k){var n=(L.aw&&L.aw[k])||(plainText(sc.h).length+plainText(sc.t).length+20);w.push(n);tot+=n;});""")
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

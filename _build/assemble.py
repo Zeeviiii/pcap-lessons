@@ -87,6 +87,14 @@ def fix_data(line):
                     sec['chk'] = ck
                 secs.append(sec)
             L['intro'] = secs; L['v2'] = 1; seen.add(L['id'])
+            try:
+                import json as _j, re as _r
+                _n = _j.load(open('narr.json'))[L['id']]
+                _parts = _r.split(r'\n\nחלק \d+:', _n)
+                if len(_parts) == len(secs):
+                    L['aw'] = [len(p) for p in _parts]
+            except Exception as _e:
+                print('aw skip', L['id'], _e)
     assert seen == set(INTROS), set(INTROS) - seen
     return pre + json.dumps(D, ensure_ascii=False).replace('</', '<\\/') + ';'
 
@@ -106,7 +114,11 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 07:30"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 07:10"', h, count=1)
+    # new narration for the step-by-step lessons: new file names, so no old offline copy is played
+    for _id in ('oop3', 'oop4', 'oop5'):
+        assert ('"audio/%s.mp3"' % _id) in h
+        h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v2.mp3"' % _id)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
         h = h[a:].lstrip('\n')
