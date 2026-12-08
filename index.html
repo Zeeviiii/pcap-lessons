@@ -200,6 +200,9 @@ html[dir="ltr"] body{direction:ltr}
 .tbl{width:100%;border-collapse:collapse;margin:10px 0;font-size:.92em;display:block;overflow-x:auto}
 .tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:start;vertical-align:top}
 .tbl th{background:var(--accent-soft)}
+.tbl td,.tbl th{overflow-wrap:anywhere}
+.tbl code{white-space:normal;overflow-wrap:anywhere}
+@media (max-width:380px){.tbl{font-size:.82em}.tbl th,.tbl td{padding:5px 5px}}
 html[dir="ltr"] .q.enq .trrow{direction:ltr;text-align:left;justify-content:flex-start}
 </style>
 </head>
