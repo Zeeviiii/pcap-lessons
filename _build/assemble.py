@@ -119,6 +119,13 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     for _id in ('oop3', 'oop4', 'oop5'):
         assert ('"audio/%s.mp3"' % _id) in h
         h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v2.mp3"' % _id)
+    # new PDFs for the step-by-step lessons (new names / new assets, so no old offline copy is shown)
+    NEWPDF = {'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/1fc5aceaea105b15201ee2864074f2a0'),
+              'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/b140806654e3149fcbae76d2f04e97f3'),
+              'oop5': ('/_blob/b23abfd2592312be4e9e4e7bb04cec6e', '/_blob/e0414008843840eab18a189836e42789')}
+    for _id, (_old, _new) in NEWPDF.items():
+        for a, b in (('"%s"' % _old, '"%s"' % _new), ('"pdf/lesson_%s.pdf"' % _id, '"pdf/lesson_%s-v2.pdf"' % _id)):
+            h = h.replace(a, b)
     if name == 'art':  # publish the page content only; the artifact service adds its own skeleton
         a = h.index('<body>') + len('<body>')
         h = h[a:].lstrip('\n')
