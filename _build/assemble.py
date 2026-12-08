@@ -139,11 +139,11 @@ for name, out in [('art', '/home/claude/work/out_art.html'), ('gh', '/home/claud
     h = h.replace('[hidden]{display:none!important}\n</style>', '[hidden]{display:none!important}' + CSS + '</style>')
     assert h.count('<title>שיעורי PCAP</title>') == 1
     h = h.replace('<title>שיעורי PCAP</title>', '<title>PCAP Lessons</title>')
-    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 08:00"', h, count=1)
+    h = re.sub(r'var BUILT="[^"]*"', 'var BUILT="08/12 08:10"', h, count=1)
     # new narration for the step-by-step lessons: new file names, so no old offline copy is played
     for _id in ('oop3', 'oop4', 'oop5'):
         assert ('"audio/%s.mp3"' % _id) in h
-        h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v2.mp3"' % _id)
+        h = h.replace('"audio/%s.mp3"' % _id, '"audio/%s-v3.mp3"' % _id)
     # new PDFs for the step-by-step lessons (new names / new assets, so no old offline copy is shown)
     NEWPDF = {'oop3': ('/_blob/102902e160320e7cf50b6d27f838758d', '/_blob/a61777e7b18fb934cfa816f53dd98c75'),
               'oop4': ('/_blob/0e19749dcacd766ea137f49e05971c19', '/_blob/68ec9db311c517e90fe4ebc4080838d3'),
