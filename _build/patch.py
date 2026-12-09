@@ -1068,5 +1068,8 @@ R(r'''T("לא ענית על "+skipped+" שאלות. הן נספרות כטעות
 R(r'''nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mistakes")''',
   r'''nw?T("טעויות (","Mistakes (")+nw+")":rr.s<rr.n?T("לא נשמרו","Not saved"):T("אין טעויות","No mistakes")''')
 
+# finishing always asks once more, also when every question is answered
+R(r'''    else examDone();};''', r'''    else confirmTap(fin,T("בטוח שסיימת? לחץ שוב לסיום","Sure you are done? Tap again to finish"),function(){examDone();});};''')
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)
