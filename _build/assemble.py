@@ -5,8 +5,9 @@ import json, re
 
 CSS = r'''
 .exh{font-size:1rem;margin:14px 0 6px}.exhist{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-.exrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px}
-.exinfo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.exd{font-weight:700}.exw{padding:6px 12px;font-size:.9rem}
+.exrow{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px}
+.exinfo{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}.exd{font-weight:700}
+.exrow .exw{flex:0 0 auto;width:auto;min-width:0;margin:0;padding:5px 10px;font-size:.82rem;line-height:1.3;white-space:nowrap;border-radius:8px}
 .exintro{margin-top:14px}.exintro h3{margin:0 0 6px;font-size:1.05rem}.exintro ul,.exintro ol{margin:0;padding-inline-start:22px;line-height:1.7}
 
 /* English interface: the page reads left to right */

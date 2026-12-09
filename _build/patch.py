@@ -819,7 +819,7 @@ R("""    var h=el("div");h.style.marginTop="10px";
       info.appendChild(txt("span","pill"+(pass?" done":""),rr.s+"/"+rr.n+" · "+Math.round(rr.s/rr.n*100)+"% · "+(pass?T("עברת","passed"):T("לא עברת","not passed"))));
       row.appendChild(info);
       var nw=rr.w?rr.w.length:0;
-      var wb=txt("button","btn ghost exw",nw?T("הטעויות (","Mistakes (")+nw+")":T("אין טעויות שמורות","No saved mistakes"));wb.disabled=!nw;wb.onclick=function(){examReview(i);};
+      var wb=txt("button","btn ghost exw",nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mistakes"));wb.disabled=!nw;wb.onclick=function(){examReview(i);};
       row.appendChild(wb);h.appendChild(row);
     });
     ex.appendChild(h);""")
@@ -837,7 +837,7 @@ R('var d=new Date();S.exams.push({d:d.getDate()+"/"+(d.getMonth()+1),hm:("0"+d.g
   'var d=new Date(),hhmm=function(t){return ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);},xr={};\n  if(E.st){xr.hs=hhmm(new Date(E.st));xr.du=Math.max(1,Math.round((d.getTime()-E.st)/60000));}\n  S.exams.push({hs:xr.hs,du:xr.du,d:d.getDate()+"/"+(d.getMonth()+1),hm:hhmm(d),')
 # shown as: date · start-end · N minutes (older exams: end time from when they were saved)
 R('function oX(o){',
-  'function exWhen(r){\n  var end=r.hm;if(!end&&r.ts){var t=new Date(r.ts);end=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);}\n  var s=exDate({d:r.d});\n  if(r.hs)s+=" · "+T("התחלה ","start ")+r.hs;if(end)s+=" · "+T("סיום ","end ")+end;\n  if(r.du)s+=" · "+r.du+T(" דק׳"," min");\n  return s;\n}\nfunction oX(o){')
+  'function exWhen(r){\n  var end=r.hm;if(!end&&r.ts){var t=new Date(r.ts);end=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);}\n  var s=exDate({d:r.d});\n  if(r.hs)s+=" · "+T("התחלה ","start ")+r.hs;if(end)s+=" · "+T("סיום ","end ")+end;\n  if(r.du)s+=" · "+r.du+T(" דק׳"," min");\n  /* a line may break only between the parts, never inside one */\n  return s.split(" · ").map(function(x){return x.replace(/ /g,"\\u00a0");}).join(" · ");\n}\nfunction oX(o){')
 R('T("מבחן ","Exam ")+exDate(r)', 'T("מבחן ","Exam ")+exWhen(r)')
 R('txt("span","exd",exDate(rr))', 'txt("span","exd",exWhen(rr))')
 
