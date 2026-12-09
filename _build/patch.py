@@ -730,7 +730,8 @@ R("""  wrong.forEach(function(q){
   });""", """  wrong.forEach(function(q){app.appendChild(wrongCard(q.it,q.pick));});""")
 R("""function examDone(timeUp){""", """function exDate(r){var m=/^(\\d+)\\/(\\d+)$/.exec(r.d||"");if(!m)return r.d;var mo=+m[2]-1;
   var he=["בינואר","בפברואר","במרץ","באפריל","במאי","ביוני","ביולי","באוגוסט","בספטמבר","באוקטובר","בנובמבר","בדצמבר"],en=["January","February","March","April","May","June","July","August","September","October","November","December"];
-  return he[mo]?T(m[1]+" "+he[mo],en[mo]+" "+m[1]):r.d;}
+  var hm=r.hm;if(!hm&&r.ts){var t=new Date(r.ts);hm=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);}  /* older exams kept only the exact time */
+  return (he[mo]?T(m[1]+" "+he[mo],en[mo]+" "+m[1]):r.d)+(hm?" · "+hm:"");}
 function oX(o){return EN()&&EN_MAP[o]!=null?EN_MAP[o]:o;}
 function wrongCard(it,pick){
   var w=el("div","card");
@@ -755,7 +756,7 @@ function examReview(ix){
   ttsStop();view="examrev";clearApp();window.scrollTo(0,0);
   var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=home;top.appendChild(bk);app.appendChild(top);
   var c=el("div","card center");
-  c.appendChild(txt("h2","",T("מבחן ","Exam ")+exDate(r)+(r.hm?" · "+r.hm:"")));
+  c.appendChild(txt("h2","",T("מבחן ","Exam ")+exDate(r)));
   c.appendChild(txt("div","big",r.s+"/"+r.n));
   var nw=r.w?r.w.length:0;
   c.appendChild(txt("p","muted",(r.s>=Math.ceil(r.n*0.72)?T("עברת","Passed"):T("לא עברת","Not passed"))+" · "+Math.round(r.s/r.n*100)+"% · "+nw+T(" טעויות"," mistakes")));
@@ -814,7 +815,7 @@ R("""    var h=el("div");h.style.marginTop="10px";
     S.exams.map(function(rr,i){return i;}).reverse().forEach(function(i){
       var rr=S.exams[i],pass=rr.s>=Math.ceil(rr.n*0.72),row=el("div","exrow");
       var info=el("div","exinfo");
-      info.appendChild(txt("span","exd",exDate(rr)+(rr.hm?" · "+rr.hm:"")));
+      info.appendChild(txt("span","exd",exDate(rr)));
       info.appendChild(txt("span","pill"+(pass?" done":""),rr.s+"/"+rr.n+" · "+Math.round(rr.s/rr.n*100)+"% · "+(pass?T("עברת","passed"):T("לא עברת","not passed"))));
       row.appendChild(info);
       var nw=rr.w?rr.w.length:0;
