@@ -816,10 +816,10 @@ R("""    var h=el("div");h.style.marginTop="10px";
       var rr=S.exams[i],pass=rr.s>=Math.ceil(rr.n*0.72),row=el("div","exrow");
       var info=el("div","exinfo");
       info.appendChild(txt("span","exd",exDate(rr)));
-      info.appendChild(txt("span","pill"+(pass?" done":""),rr.s+"/"+rr.n+" · "+Math.round(rr.s/rr.n*100)+"% · "+(pass?T("עברת","passed"):T("לא עברת","not passed"))));
+      info.appendChild(txt("span","pill"+(pass?" done":""),rr.s+"/"+rr.n+" · "+Math.round(rr.s/rr.n*100)+"% · "+(pass?T("עברת","passed"):T("לא\\u00a0עברת","not\\u00a0passed"))));
       row.appendChild(info);
       var nw=rr.w?rr.w.length:0;
-      var wb=txt("button","btn ghost exw",nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mistakes"));wb.disabled=!nw;wb.onclick=function(){examReview(i);};
+      var wb=txt("button","btn alt exw",nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mistakes"));wb.disabled=!nw;wb.onclick=function(){examReview(i);};
       row.appendChild(wb);h.appendChild(row);
     });
     ex.appendChild(h);""")
