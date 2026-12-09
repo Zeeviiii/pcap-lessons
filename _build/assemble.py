@@ -4,6 +4,21 @@ RECORDED_V2 = {'oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 't
 import json, re
 
 CSS = r'''
+.brow .pill{white-space:normal;text-align:center;max-width:62%}
+
+.pace{font-size:.88rem;font-weight:700;margin:2px 0 6px;padding:4px 10px;border-radius:8px;display:inline-block}
+.pace.ok{background:var(--ok-bg);color:var(--ok-ink)}.pace.mid{background:var(--hint-bg);color:var(--hint)}.pace.late{background:var(--bad-bg);color:var(--bad-ink)}
+.flagb.on{border-color:var(--hint);color:var(--hint);background:var(--hint-bg)}
+.exnav{display:flex;gap:8px;flex-wrap:wrap;width:100%}.exnav .btn{flex:1 1 140px}
+.ovlegend{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.ovk{padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:.9rem;font-weight:700}
+.ovk.ans{background:var(--accent-soft);border-color:var(--accent)}.ovk.flg{background:var(--hint-bg);border-color:var(--hint);color:var(--hint)}
+.ovgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:8px;margin-top:8px}
+.ovq{min-height:44px;border-radius:10px;border:1.5px dashed var(--line);background:var(--card);color:var(--ink);font:700 1rem var(--sans);cursor:pointer}
+.ovq.ans{border:1.5px solid var(--accent);background:var(--accent-soft)}.ovq.flg{border:2px solid var(--hint);background:var(--hint-bg);color:var(--hint)}.ovq.cur{outline:3px solid var(--accent);outline-offset:1px}
+.opt.ok{border-color:var(--ok);background:var(--ok-bg)}.opt.bad{border-color:var(--bad);background:var(--bad-bg)}
+.trwrap{overflow-x:auto;margin-top:8px}.trend{border-collapse:collapse;width:100%;font-size:.9rem}.trend th,.trend td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+.trend .trn{text-align:start;white-space:normal;min-width:110px;font-weight:700}.trend .tok{color:var(--ok-ink);background:var(--ok-bg);font-weight:700}.trend .tmid{color:var(--hint);background:var(--hint-bg);font-weight:700}.trend .tlow{color:var(--bad-ink);background:var(--bad-bg);font-weight:700}.trend .trtot td{border-top:2px solid var(--line)}
+
 .exh{font-size:1rem;margin:14px 0 6px}.exhist{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
 .exrow{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px}
 .exinfo{flex:1 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}.exd{font-weight:700}

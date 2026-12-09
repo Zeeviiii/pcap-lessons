@@ -841,5 +841,232 @@ R('function oX(o){',
 R('T("מבחן ","Exam ")+exDate(r)', 'T("מבחן ","Exam ")+exWhen(r)')
 R('txt("span","exd",exDate(rr))', 'txt("span","exd",exWhen(rr))')
 
+# ---------- mock exam extras: flag + overview, pace meter, retry mistakes, topic trend ----------
+# flags are kept with the open exam
+R(r'''qs:examState.qs.map(function(q){return {id:q.it.id,sec:q.sec,opts:q.opts,pick:q.pick};})''',
+  r'''qs:examState.qs.map(function(q){return {id:q.it.id,sec:q.sec,opts:q.opts,pick:q.pick,fl:q.fl?1:0};})''')
+R(r'''pick:q.pick.filter(function(o){return it.o.indexOf(o)>=0;})});}''',
+  r'''pick:q.pick.filter(function(o){return it.o.indexOf(o)>=0;}),fl:!!q.fl});}''')
+# pace: where you should be by now, refreshed every second with the clock
+R(r'''  if(left<=0)examDone(true);
+}''', r'''  var pc=document.getElementById("pace");
+  if(pc){var st=examState.st||examState.end-65*60*1000,el2=Math.max(0,Date.now()-st)/1000,per=65*60/examState.qs.length;
+    var should=Math.min(examState.qs.length,Math.floor(el2/per)+1),done=examState.qs.filter(function(q){return q.pick.length===kOf(q.it);}).length,diff=should-done;
+    pc.className="pace "+(diff<=1?"ok":diff<=3?"mid":"late");
+    pc.textContent=diff<=1?T("בקצב טוב ✓","Good pace ✓"):T("קצת מאחור: כדאי להיות בשאלה "+should+", ענית על "+done,"A bit behind: aim for question "+should+", answered "+done);}
+  if(left<=0)examDone(true);
+}''')
+# question screen: an overview button, a flag button, Next works without an answer (skip), last question goes to the overview
+R(r'''  if(!EN())top.appendChild(langButton(function(){examStep();tick();}));
+  app.appendChild(top);
+  screenAt=Date.now();''', r'''  if(!EN())top.appendChild(langButton(function(){examStep();tick();}));
+  app.appendChild(top);
+  var pace=txt("div","pace","");pace.id="pace";app.appendChild(pace);
+  screenAt=Date.now();''')
+R(r'''  var nx=txt("button","btn",E.i>=E.qs.length-1?T("סיום מבחן","Finish the exam"):T("הבא","Next"));
+  nx.disabled=q.pick.length!==K;
+  nx.onclick=function(){if(tooSoon())return;if(E.i>=E.qs.length-1)examDone();else{E.i++;saveExam();examStep();}};''',
+  r'''  var last=E.i>=E.qs.length-1;
+  var nx=txt("button","btn",last?T("לסקירה ולסיום","To the review and finish"):T("הבא","Next"));
+  var setNx=function(){nx.textContent=last?T("לסקירה ולסיום","To the review and finish"):q.pick.length===K?T("הבא","Next"):T("דלג לשאלה הבאה","Skip to the next question");nx.className=q.pick.length===K||last?"btn":"btn alt";var part=q.pick.length&&q.pick.length!==K;nx.disabled=!!part;if(part&&!last)nx.textContent=T("בחר "+K+" תשובות","Pick "+K+" answers");};
+  nx.onclick=function(){if(tooSoon())return;if(q.pick.length&&q.pick.length!==K)return;if(last)examOverview();else{E.i++;saveExam();examStep();}};''')
+R(r'''      syncPressed(opts);saveExam();
+      nx.disabled=q.pick.length!==K;
+    };''', r'''      syncPressed(opts);saveExam();
+      setNx();
+    };''')
+R(r'''  actions.appendChild(nx);syncPressed(opts);
+  if(E.i>0){var pv=txt("button","btn ghost",T("שאלה קודמת","Previous question"));pv.onclick=function(){if(tooSoon())return;E.i--;saveExam();examStep();};actions.appendChild(pv);}
+  tick();''', r'''  setNx();actions.appendChild(nx);syncPressed(opts);
+  var fb=txt("button","btn ghost flagb"+(q.fl?" on":""),q.fl?T("⚑ מסומנת לחזרה (לחץ להסרה)","⚑ Marked for review (tap to clear)"):T("⚑ לסמן לחזרה אחר כך","⚑ Mark to come back later"));
+  fb.onclick=function(){if(tooSoon())return;q.fl=!q.fl;saveExam();examStep();};actions.appendChild(fb);
+  var row=el("div","exnav");
+  if(E.i>0){var pv=txt("button","btn ghost",T("שאלה קודמת","Previous question"));pv.onclick=function(){if(tooSoon())return;E.i--;saveExam();examStep();};row.appendChild(pv);}
+  var ov=txt("button","btn ghost",T("כל השאלות","All questions"));ov.onclick=function(){if(tooSoon())return;examOverview();};row.appendChild(ov);
+  actions.appendChild(row);
+  tick();''')
+R(r'''function exDate(r){''', r'''/* the review screen before finishing, like the real exam: every question, answered, skipped or marked */
+function examOverview(){
+  ttsStop();view="examov";clearApp();window.scrollTo(0,0);
+  var E=examState;if(!E){home();return;}
+  var top=el("div","topline");
+  var bk=txt("button","back",T("חזרה לשאלה ","Back to question ")+(E.i+1));bk.onclick=function(){examStep();};top.appendChild(bk);
+  top.appendChild(el("div","dots"));
+  var clk=txt("span","big","");clk.id="clock";clk.style.fontSize="1.3rem";top.appendChild(clk);
+  app.appendChild(top);
+  var pace=txt("div","pace","");pace.id="pace";app.appendChild(pace);
+  var ans=0,fl=0;E.qs.forEach(function(q){if(q.pick.length===kOf(q.it))ans++;if(q.fl)fl++;});
+  var skip=E.qs.length-ans;
+  var c=el("div","card");
+  c.appendChild(txt("h2","",T("סקירה לפני סיום","Review before finishing")));
+  var lg=el("div","ovlegend");
+  lg.appendChild(txt("span","ovk ans",T("ענית: ","Answered: ")+ans));
+  lg.appendChild(txt("span","ovk",T("בלי תשובה: ","No answer: ")+skip));
+  lg.appendChild(txt("span","ovk flg",T("מסומנות: ","Marked: ")+fl));
+  c.appendChild(lg);
+  c.appendChild(txt("p","muted",T("לחץ על מספר כדי לחזור לשאלה.","Tap a number to go back to that question.")));
+  var g=el("div","ovgrid");
+  E.qs.forEach(function(q,i){
+    var done=q.pick.length===kOf(q.it);
+    var b=txt("button","ovq"+(done?" ans":"")+(q.fl?" flg":"")+(i===E.i?" cur":""),String(i+1)+(q.fl?"⚑":""));
+    b.setAttribute("aria-label",T("שאלה ","Question ")+(i+1)+(done?T(", ענית",", answered"):T(", בלי תשובה",", no answer"))+(q.fl?T(", מסומנת",", marked"):""));
+    b.onclick=function(){if(tooSoon())return;E.i=i;saveExam();examStep();};
+    g.appendChild(b);
+  });
+  c.appendChild(g);app.appendChild(c);
+  var acts=el("div","actions");
+  var fin=txt("button","btn",T("סיום מבחן","Finish the exam"));
+  fin.onclick=function(){if(tooSoon())return;
+    if(skip||fl)confirmTap(fin,T("עוד "+skip+" בלי תשובה, "+fl+" מסומנות. לחץ שוב לסיום","Still "+skip+" without an answer, "+fl+" marked. Tap again to finish"),function(){examDone();});
+    else examDone();};
+  acts.appendChild(fin);
+  var firstOpen=-1;E.qs.forEach(function(q,i){if(firstOpen<0&&(q.pick.length!==kOf(q.it)||q.fl))firstOpen=i;});
+  if(firstOpen>=0){var go=txt("button","btn alt",T("לשאלה הפתוחה הראשונה ("+(firstOpen+1)+")","To the first open question ("+(firstOpen+1)+")"));go.onclick=function(){if(tooSoon())return;E.i=firstOpen;saveExam();examStep();};acts.appendChild(go);}
+  app.appendChild(acts);
+  screenAt=Date.now();tick();
+}
+/* practice the mistakes of one exam again: answer, check, explanation; lesson progress is not touched */
+function retryMistakes(ix){
+  var r=S.exams[ix];if(!r||!r.w)return;
+  var list=[];r.w.forEach(function(m){var it=exItem(m.id);if(it)list.push(it);});
+  if(!list.length)return;
+  var R2={ix:ix,list:shuffle(list),i:0,ok:0};
+  function show(){
+    ttsStop();view="exretry";clearApp();window.scrollTo(0,0);
+    var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=function(){examReview(ix);};top.appendChild(bk);app.appendChild(top);
+    if(R2.i>=R2.list.length){
+      var c=el("div","card center");
+      c.appendChild(txt("h2","",T("סיימת לתרגל את הטעויות","You finished practicing the mistakes")));
+      c.appendChild(txt("div","big",R2.ok+"/"+R2.list.length));
+      c.appendChild(txt("p","muted",R2.ok===R2.list.length?T("כל הכבוד, הכול נכון!","Well done, all correct!"):T("אפשר לתרגל שוב, השאלות יגיעו בסדר אחר.","You can practice again, in a different order.")));
+      app.appendChild(c);
+      var a=el("div","actions");
+      var again=txt("button","btn",T("לתרגל שוב","Practice again"));again.onclick=function(){retryMistakes(ix);};a.appendChild(again);
+      var hb=txt("button","btn ghost",T("חזרה לדף הבית","Back to home"));hb.onclick=home;a.appendChild(hb);
+      app.appendChild(a);screenAt=Date.now();return;
+    }
+    var it=R2.list[R2.i],K=kOf(it),pick=[],opts2=shuffle(it.o);
+    app.appendChild(txt("div","muted",T("תרגול טעויות · שאלה ","Mistakes practice · question ")+(R2.i+1)+T(" מתוך "," of ")+R2.list.length));
+    var card=el("div","card");
+    if(it.code){var pre=el("pre","code");pre.textContent=X(it.code);card.appendChild(pre);}
+    card.appendChild(qBlock(it));
+    var ob=el("div","opts");card.appendChild(ob);
+    var acts=el("div","actions");card.appendChild(acts);
+    var res=el("div","");card.appendChild(res);
+    app.appendChild(card);
+    var chk=txt("button","btn",T("בדיקה","Check"));chk.disabled=true;
+    var checked=false;
+    opts2.forEach(function(o){
+      var b=optButton("opt",o);
+      b.onclick=function(){
+        if(tooSoon()||checked)return;
+        if(K===1){pick=[o];Array.prototype.forEach.call(ob.children,function(x){x.className="opt";});b.className="opt sel";}
+        else{var k=pick.indexOf(o);if(k>=0){pick.splice(k,1);b.className="opt";}else if(pick.length<K){pick.push(o);b.className="opt sel";}}
+        syncPressed(ob);chk.disabled=pick.length!==K;
+      };
+      ob.appendChild(b);
+    });
+    chk.onclick=function(){
+      if(tooSoon()||checked||pick.length!==K)return;checked=true;
+      var right=correctSet(it),ok=sameSet(pick,right);if(ok)R2.ok++;
+      Array.prototype.forEach.call(ob.children,function(x){var v=x.dataset.v;x.className="opt"+(right.indexOf(v)>=0?" ok":pick.indexOf(v)>=0?" bad":"");x.disabled=true;});
+      var fb2=el("div","fb "+(ok?"ok":"no"),ok?T("<b>נכון!</b>","<b>Correct!</b>"):T("<b>לא נכון.</b> התשובה הנכונה: ","<b>Not quite.</b> The right answer: "));
+      if(!ok){var cs=txt("span","",right.map(oX).join(" | "));setDir(cs,cs.textContent);fb2.appendChild(cs);}
+      fb2.appendChild(el("div","exex",X(it.e)));res.appendChild(fb2);
+      chk.hidden=true;
+      var nx=txt("button","btn",R2.i>=R2.list.length-1?T("לסיכום","To the summary"):T("הבא","Next"));nx.onclick=function(){if(tooSoon())return;R2.i++;show();};acts.appendChild(nx);
+      screenAt=Date.now();
+    };
+    acts.appendChild(chk);syncPressed(ob);
+    screenAt=Date.now();
+  }
+  show();
+}
+/* each exam's score per topic; older exams get it from their saved mistakes */
+function exBy(r){
+  if(r.by)return r.by;
+  if(!r.w||r.n!==42)return null;
+  var by={},miss=0;SECTIONS.forEach(function(s){by[s.key]=[s.exam,s.exam];});
+  r.w.forEach(function(m){var it=exItem(m.id),sk=it?(it.sec||(LESSONS[it.lesson]||{}).sec):null;if(sk&&by[sk]&&by[sk][0]>0)by[sk][0]--;else miss++;});
+  return miss?null:by;
+}
+function examTrend(){
+  ttsStop();view="extrend";clearApp();window.scrollTo(0,0);
+  var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=home;top.appendChild(bk);app.appendChild(top);
+  var c=el("div","card");
+  c.appendChild(txt("h2","",T("התקדמות לפי נושא","Progress by topic")));
+  c.appendChild(txt("p","muted",T("אחוז נכון בכל נושא, ב-5 המבחנים האחרונים. ירוק = 72% ומעלה.","Percent correct per topic in the last 5 exams. Green = 72% or more.")));
+  var ex=[];S.exams.forEach(function(r){var b=exBy(r);if(b)ex.push({r:r,b:b});});
+  ex=ex.slice(-5);
+  if(!ex.length){c.appendChild(txt("p","",T("עוד אין מספיק נתונים. אחרי המבחן הבא תראה כאן את התמונה.","Not enough data yet. After your next exam you will see it here.")));app.appendChild(c);return;}
+  var wrap=el("div","trwrap"),tb=el("table","trend");
+  var hr=el("tr","");hr.appendChild(txt("th","",T("נושא","Topic")));
+  ex.forEach(function(x){var th=txt("th","",exDate({d:x.r.d}));var hm=x.r.hm;if(!hm&&x.r.ts){var t=new Date(x.r.ts);hm=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);}if(hm){th.appendChild(el("br",""));th.appendChild(txt("span","muted",hm));}hr.appendChild(th);});
+  tb.appendChild(hr);
+  SECTIONS.forEach(function(s){
+    var tr=el("tr","");tr.appendChild(txt("td","trn",X(s.name)));
+    ex.forEach(function(x){var v=x.b[s.key];var td=el("td","");
+      if(v&&v[1]){var p=Math.round(v[0]/v[1]*100);td.textContent=p+"%";td.className=p>=72?"tok":p>=50?"tmid":"tlow";td.title=v[0]+"/"+v[1];}else td.textContent="–";
+      tr.appendChild(td);});
+    tb.appendChild(tr);
+  });
+  var tot=el("tr","trtot");tot.appendChild(txt("td","trn",T("סה״כ","Total")));
+  ex.forEach(function(x){var p=Math.round(x.r.s/x.r.n*100);tot.appendChild(txt("td",p>=72?"tok":p>=50?"tmid":"tlow",p+"%"));});
+  tb.appendChild(tot);
+  wrap.appendChild(tb);c.appendChild(wrap);
+  /* the weakest topic in the last exam, so the next step is clear */
+  var lastB=ex[ex.length-1].b,weak=null;
+  SECTIONS.forEach(function(s){var v=lastB[s.key];if(v&&v[1]){var p=v[0]/v[1];if(!weak||p<weak.p)weak={s:s,p:p};}});
+  if(weak&&weak.p<0.72)c.appendChild(el("div","fb no",T("<b>הכי כדאי לחזק עכשיו:</b> ","<b>Best to strengthen now:</b> ")+X(weak.s.name)+" · "+Math.round(weak.p*100)+"%"));
+  app.appendChild(c);
+  screenAt=Date.now();
+}
+function exDate(r){''')
+# every new exam keeps its score per topic
+R(r'''S.exams.push({hs:xr.hs,du:xr.du,''', r'''var byS={};for(var bk in by)byS[bk]=[by[bk].ok,by[bk].n];
+  S.exams.push({by:byS,hs:xr.hs,du:xr.du,''')
+R(r'''    if(typeof e.hs==="string")r.hs=e.hs.slice(0,5);''', r'''    if(typeof e.hs==="string")r.hs=e.hs.slice(0,5);
+    if(isObj(e.by)){var bo={},okb=false;for(var bkk in e.by){var bv=e.by[bkk];if(Array.isArray(bv)&&bv.length===2&&typeof bv[0]==="number"&&typeof bv[1]==="number"&&bv[1]>0&&bv[0]>=0&&bv[0]<=bv[1]){bo[bkk]=[bv[0],bv[1]];okb=true;}}if(okb)r.by=bo;}''')
+# review screen: practice these mistakes again
+R(r'''  var shown=0;(r.w||[]).forEach(function(m){var it=exItem(m.id);if(!it)return;shown++;app.appendChild(wrongCard(it,m.p));});''',
+  r'''  if(nw){var rt=txt("button","btn",T("לתרגל את הטעויות האלה ("+nw+")","Practice these mistakes ("+nw+")"));rt.onclick=function(){retryMistakes(ix);};var ra=el("div","actions");ra.appendChild(rt);app.appendChild(ra);}
+  var shown=0;(r.w||[]).forEach(function(m){var it=exItem(m.id);if(!it)return;shown++;app.appendChild(wrongCard(it,m.p));});''')
+# home card: topic trend button under the history
+R(r'''      row.appendChild(wb);h.appendChild(row);
+    });
+    ex.appendChild(h);''', r'''      row.appendChild(wb);h.appendChild(row);
+    });
+    ex.appendChild(h);
+    var tbn=txt("button","btn alt",T("📈 התקדמות לפי נושא","📈 Progress by topic"));tbn.style.marginTop="10px";tbn.onclick=examTrend;ex.appendChild(tbn);''')
+
+# ---------- QA fixes ----------
+# topic scores only when the saved mistakes are complete
+R(r'''  if(!r.w||r.n!==42)return null;''', r'''  if(!r.w||r.n!==42||r.w.length!==r.n-r.s)return null;''')
+# one unknown question never hides the whole open exam: drop just that question
+R(r'''var q=x.qs[i],it=q&&exItem(q.id);if(!it||!Array.isArray(q.opts)||!Array.isArray(q.pick))return null;''',
+  r'''var q=x.qs[i],it=q&&exItem(q.id);if(!it||!Array.isArray(q.opts)||!Array.isArray(q.pick))continue;''')
+# merge: keep the copy of an exam that holds more (saved answers, topic scores, times)
+R(r'''else if(r.w&&!out.exams[seenEx[key]-1].w)out.exams[seenEx[key]-1]=r;});''',
+  r'''else{var o2=out.exams[seenEx[key]-1],rich=function(e){var n=0;if(e.w){n+=2;if(e.w.some(function(m){return m.p!=null;}))n+=2;}if(e.by)n+=2;if(e.du)n++;if(e.hs)n++;if(e.hm)n++;return n;};if(rich(r)>rich(o2))out.exams[seenEx[key]-1]=r;}});''')
+# the used-questions list keeps only real question ids
+R(r'''try{(JSON.parse(localStorage.getItem(MUKEY)||"[]")||[]).forEach(function(id){used[id]=1;});}catch(e){}''',
+  r'''try{var mu=JSON.parse(localStorage.getItem(MUKEY)||"[]");if(Array.isArray(mu))mu.forEach(function(id){if(typeof id==="string"&&MOCK[id])used[id]=1;});}catch(e){}''')
+
+# ---------- QA fixes 2 ----------
+# an exam that timed out while closed is saved at its real end time
+R(r'''var d=new Date(),hhmm=''', r'''var d=new Date(Math.min(Date.now(),E.end||Date.now())),hhmm=''')
+# the last question also says how many answers to pick
+R(r'''if(part&&!last)nx.textContent=''', r'''if(part)nx.textContent=''')
+# a language change keeps you on the exam screens instead of sending you home
+R(r'''  else if(view==="exam"){examStep();}else home();''',
+  r'''  else if(view==="exam"){examStep();}else if(view==="examov")examOverview();else if(view==="examintro")examIntro();
+  else if(view==="extrend")examTrend();else if(view==="examrev")examReview(EXREV);else if(view==="result"||view==="exretry")return;else home();''')
+R(r'''function examReview(ix){''', r'''var EXREV=0;
+function examReview(ix){EXREV=ix;''')
+R(r'''T("לא ענית על "+skipped+" שאלות. הן נספרות כטעות בציון, אבל לא נוספו לחזרה על טעויות.",''',
+  r'''T("לא ענית על "+skipped+" שאלות. הן נספרות כטעות ומופיעות בטעויות של המבחן הזה, אבל לא נוספו לחזרה על טעויות.",''')
+R(r'''nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mistakes")''',
+  r'''nw?T("טעויות (","Mistakes (")+nw+")":rr.s<rr.n?T("לא נשמרו","Not saved"):T("אין טעויות","No mistakes")''')
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

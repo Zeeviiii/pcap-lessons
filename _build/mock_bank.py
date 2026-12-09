@@ -24,9 +24,9 @@ Q('modules', OUT, ['7', '[7]', 'None', 'IndexError'],
 Q('modules', OUT, ['True', 'False', 'TypeError', 'None'],
   'אותו <code>seed</code> מתחיל את אותו רצף "אקראי". לכן שני הערכים זהים.',
   'import random\nrandom.seed(5)\na = random.random()\nrandom.seed(5)\nb = random.random()\nprint(a == b)')
-Q('modules', OUT, ['str', 'tuple', 'float', 'list'],
-  '<code>platform.python_version()</code> מחזירה מחרוזת כמו <code>"3.12.1"</code>.',
-  'import platform\nprint(type(platform.python_version()).__name__)')
+Q('modules', OUT, ['True', 'False', "['sqrt']", 'NameError'],
+  '<code>dir(math)</code> מחזירה רשימה של כל השמות שבמודול. <code>sqrt</code> הוא אחד מהם, לכן True.',
+  'import math\nprint("sqrt" in dir(math))')
 Q('modules', 'איזו שורה מאפשרת לכתוב sqrt(9) בלי הקידומת math.?',
   ['from math import sqrt', 'import math.sqrt', 'import sqrt from math', 'include math.sqrt'],
   'רק <code>from math import sqrt</code> מכניסה את השם ישירות. <code>import math.sqrt</code> נכשל, כי sqrt היא פונקציה ולא מודול.',
@@ -39,9 +39,9 @@ Q('modules', 'מודול מיובא פעמיים באותה תוכנית. כמה
   'Python שומר מודול שכבר יובא ב-<code>sys.modules</code>. הייבוא השני רק מחזיר את אותו מודול, בלי להריץ שוב.',
   en='A module is imported twice in the same program. How many times does its code run?',
   oen=['Only once, on the first import', 'Twice', 'Never', 'On every call to one of its functions'])
-Q('modules', OUT, ['True dict', 'True list', 'False dict', 'False list'],
-  '<code>sys.path</code> הוא אותו אובייקט בכל גישה, לכן True. <code>sys.modules</code> הוא מילון: שם מודול ← המודול שכבר יובא.',
-  'import sys\nprint(sys.path is sys.path, type(sys.modules).__name__)')
+Q('modules', OUT, ['list dict', 'dict list', 'tuple dict', 'list list'],
+  '<code>sys.path</code> היא רשימה של תיקיות לחיפוש מודולים. <code>sys.modules</code> הוא מילון: שם מודול ← המודול שכבר יובא.',
+  'import sys\nprint(type(sys.path).__name__, type(sys.modules).__name__)')
 Q('modules', OUT, ['5.0', '5', '25', 'NameError'],
   '<code>import *</code> מביא גם את <code>hypot</code>. היא מחזירה תמיד float, לכן <code>5.0</code>.',
   'from math import *\nprint(hypot(3, 4))')
@@ -134,7 +134,7 @@ Q('oop', OUT, ["{'v': 1}", "{'A': 1}", "['v']", '1'],
   '<code>__dict__</code> של אובייקט הוא מילון של משתני האובייקט שלו: שם וערך.',
   'class A:\n    def __init__(self, v):\n        self.v = v\na = A(1)\nprint(a.__dict__)')
 Q('oop', OUT, ['B', 'C', 'A', 'TypeError'],
-  'בירושה מרובה Python מחפש לפי הסדר בסוגריים: קודם B. ב-B יש f, לכן "B".',
+  'Python מחפש לפי סדר ה-MRO: D, B, C, A, object. ל-B יש f, לכן "B".',
   'class A:\n    def f(self):\n        return "A"\nclass B(A):\n    def f(self):\n        return "B"\nclass C(A):\n    def f(self):\n        return "C"\nclass D(B, C):\n    pass\nprint(D().f())')
 Q('oop', OUT, ["['D', 'B', 'C', 'A', 'object']", "['D', 'B', 'A', 'C', 'object']", "['D', 'C', 'B', 'A', 'object']", "['D', 'B', 'C', 'object']"],
   'ב"יהלום" A מופיעה רק אחרי B וגם אחרי C. סדר החיפוש (MRO): D, B, C, A, object.',
@@ -158,7 +158,7 @@ Q('oop', OUT, ['True False', 'True True', 'False False', 'False True'],
   '<code>==</code> משתמש ב-<code>__eq__</code> ומשווה את v, לכן True. <code>is</code> בודק אם זה אותו אובייקט בזיכרון, וזה לא.',
   'class P:\n    def __init__(self, v):\n        self.v = v\n    def __eq__(self, o):\n        return self.v == o.v\na = P(1)\nb = P(1)\nprint(a == b, a is b)')
 Q('oop', OUT, ['Woof', '...', 'None', 'AttributeError'],
-  'פולימורפיזם: <code>self.sound()</code> מחפש קודם באובייקט עצמו, שהוא Dog. לכן "Woof".',
+  'פולימורפיזם: self הוא Dog, לכן החיפוש של <code>self.sound()</code> מתחיל במחלקה Dog. לכן "Woof".',
   'class Animal:\n    def sound(self):\n        return "..."\n    def speak(self):\n        return self.sound()\nclass Dog(Animal):\n    def sound(self):\n        return "Woof"\nprint(Dog().speak())')
 Q('oop', HAP, ['TypeError', 'יודפס 1', 'NameError', 'AttributeError'],
   'הקריאה <code>A().f()</code> שולחת את האובייקט כפרמטר ראשון. ל-f אין פרמטרים בכלל, לכן <code>TypeError</code>.',
@@ -217,10 +217,10 @@ Q('advanced', OUT, ['3', '2', '6', '1'],
 Q('advanced', OUT, ['done', 'לא יודפס כלום', '2', 'SyntaxError'],
   'ה-<code>else</code> של לולאה רץ כשהלולאה הסתיימה בלי <code>break</code>. i אף פעם לא 5, לכן אין break.',
   'for i in range(3):\n    if i == 5:\n        break\nelse:\n    print("done")', oen=['done', 'Nothing is printed', '2', 'SyntaxError'])
-Q('advanced', OUT, ['2', '3', 'else / 2', 'else / 3'],
+Q('advanced', OUTN, ['2', '3', 'else / 2', 'else / 3'],
   'הלולאה נעצרה ב-<code>break</code> כש-n הוא 2, לכן ה-else לא רץ. מודפס רק 2.',
   'n = 0\nwhile n < 3:\n    n += 1\n    if n == 2:\n        break\nelse:\n    print("else")\nprint(n)')
-Q('advanced', OUT, ['other', 'small', 'small / other', '3'],
+Q('advanced', OUTN, ['other', 'small', 'small / other', '3'],
   '3 לא מתאים ל-<code>1 | 2</code>. <code>case _</code> תופס כל ערך אחר.',
   'x = 3\nmatch x:\n    case 1 | 2:\n        print("small")\n    case _:\n        print("other")')
 Q('advanced', 'באיזה מצב open() יוצר קובץ חדש, וזורק שגיאה אם הקובץ כבר קיים?',
@@ -233,9 +233,9 @@ Q('advanced', HAP, ['FileNotFoundError', 'נוצר קובץ ריק', 'יוחזר
 Q('advanced', OUT, ["bytearray(b'\\x00A\\x00')", "bytearray(b'\\x00\\x41\\x00')", 'bytearray(b"0A0")', '[0, 65, 0]'],
   '<code>bytearray(3)</code> הם 3 אפסים. 65 הוא הקוד של A, ו-Python מציג תו שאפשר להדפיס כאות.',
   'b = bytearray(3)\nb[1] = 65\nprint(b)')
-Q('advanced', OUT, ['True', 'False', 'FileNotFoundError', 'None'],
-  '<code>FileNotFoundError</code> יורשת מ-<code>OSError</code>, לכן נתפסת. מספר השגיאה של "קובץ לא נמצא" הוא 2 (ENOENT).',
-  'try:\n    open("no_such_file.txt")\nexcept OSError as e:\n    print(e.errno == 2)')
+Q('advanced', OUT, ['True', 'False', 'OSError', 'None'],
+  '<code>FileNotFoundError</code> יורשת מ-<code>OSError</code>, לכן <code>except OSError</code> תופס אותה, ו-e הוא באמת FileNotFoundError.',
+  'try:\n    open("no_such_file.txt")\nexcept OSError as e:\n    print(isinstance(e, FileNotFoundError))')
 Q('advanced', OUT, ['[3, 2, 1]', '[1, 2, 3]', 'None', '[2, 1, 3]'],
   '<code>sorted</code> מחזיר רשימה חדשה. <code>reverse=True</code> ממיין מהגדול לקטן.',
   'print(sorted([3, 1, 2], reverse=True))')
@@ -285,7 +285,7 @@ Q('testing', 'איזו פקודת git מציגה אילו קבצים שונו ו
   en='Which git command shows which files were changed and are not yet committed?')
 Q('testing', 'כלי AI כתב בדיקה שעוברת, אבל אין בה אף assert. מה הבעיה?',
   ['הבדיקה לא מוכיחה שהקוד נכון', 'אין בעיה, היא עוברת', 'הבדיקה תמיד תיכשל', 'זו שגיאת תחביר'],
-  'בדיקה בלי assert תמיד "עוברת", גם כשהקוד שגוי. לכן היא לא בודקת כלום. תמיד בודקים מה AI כתב.',
+  'בדיקה בלי assert עוברת כל עוד הקוד לא קורס, גם כשהתוצאה שגויה. לכן היא לא בודקת את התוצאה. תמיד בודקים מה AI כתב.',
   en='An AI tool wrote a test that passes, but it has no assert at all. What is the problem?',
   oen=['The test does not prove the code is correct', 'No problem, it passes', 'The test will always fail', 'It is a syntax error'])
 Q('testing', 'איזו שגיאה Python מוצא עוד לפני שהקוד מתחיל לרוץ?',
