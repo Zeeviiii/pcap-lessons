@@ -674,5 +674,151 @@ R('function X(s){return EN()&&s&&EN_MAP[s]!=null?EN_MAP[s]:s;}',
   'return s.replace(/(<pre[\\s\\S]*?<\\/pre>|<code[\\s\\S]*?<\\/code>|<[^>]+>)|([A-Za-z0-9_)\\]"\'\\u2069])([.!?])( +)(?=[A-Za-z_("\'\\[<\\u2066])/g,function(m,t,a,p,sp){return t?t:a+p+"\\u200f"+sp;})'
   '.replace(/(<\\/code>)([.!?])( +)(?=<code|[A-Za-z_])/g,"$1$2\\u200f$3");}\n'
   'function X(s){return EN()&&s&&EN_MAP[s]!=null?EN_MAP[s]:BIDI(s);}')
+
+# ---------- mock exam v2: own bank, history with mistakes, intro screen ----------
+R('function secOf(key){',
+  'var MOCK={};(DATA.mock||[]).forEach(function(it){MOCK[it.id]=it;});\nfunction exItem(id){return MOCK[id]||ITEMS[id];}\nfunction secOf(key){')
+R('if(Array.isArray(x.exams))x.exams.forEach(function(e){if(isObj(e)&&typeof e.s==="number"&&typeof e.n==="number"&&e.n>0&&e.s>=0&&e.s<=e.n)o.exams.push({d:String(e.d||""),s:e.s,n:e.n,ts:typeof e.ts==="number"?e.ts:0});});',
+  'if(Array.isArray(x.exams))x.exams.forEach(function(e){if(isObj(e)&&typeof e.s==="number"&&typeof e.n==="number"&&e.n>0&&e.s>=0&&e.s<=e.n){var r={d:String(e.d||""),s:e.s,n:e.n,ts:typeof e.ts==="number"?e.ts:0};\n    /* w: the questions missed in this exam, p = the picked answers (null when an old exam did not keep them) */\n    if(Array.isArray(e.w)){r.w=[];e.w.forEach(function(m){if(isObj(m)&&typeof m.id==="string"&&r.w.length<60)r.w.push({id:m.id,p:Array.isArray(m.p)?m.p.filter(function(v){return typeof v==="string";}).slice(0,6):null});});}\n    if(typeof e.hm==="string")r.hm=e.hm.slice(0,5);\n    o.exams.push(r);}});')
+R('var key=r.ts||(r.d+"|"+r.s+"|"+r.n);if(!seenEx[key]){seenEx[key]=1;out.exams.push(r);}});',
+  'var key=r.ts||(r.d+"|"+r.s+"|"+r.n);if(!seenEx[key]){seenEx[key]=out.exams.length+1;out.exams.push(r);}else if(r.w&&!out.exams[seenEx[key]-1].w)out.exams[seenEx[key]-1]=r;});')
+R('var qs=[];for(var i=0;i<x.qs.length;i++){var q=x.qs[i],it=q&&ITEMS[q.id];',
+  'var qs=[];for(var i=0;i<x.qs.length;i++){var q=x.qs[i],it=q&&exItem(q.id);')
+# question selection: about 70% from the mock-only bank (unseen first), the rest from practice
+R("""function startExam(){
+  var qs=[];
+  SECTIONS.forEach(function(sec){
+    var pool=[];LESSONS.forEach(function(L){if(L.sec===sec.key)L.items.forEach(function(it){pool.push(it);});});
+    shuffle(pool).slice(0,sec.exam).forEach(function(it){qs.push({it:it,sec:sec.key,opts:shuffle(it.o),pick:[]});});
+  });""",
+"""var MUKEY=KEY+"-mockused";
+function startExam(){
+  var qs=[],used={};
+  try{(JSON.parse(localStorage.getItem(MUKEY)||"[]")||[]).forEach(function(id){used[id]=1;});}catch(e){}
+  SECTIONS.forEach(function(sec){
+    var pool=[];LESSONS.forEach(function(L){if(L.sec===sec.key)L.items.forEach(function(it){pool.push(it);});});
+    var bank=(DATA.mock||[]).filter(function(it){return it.sec===sec.key;});
+    var want=Math.min(bank.length,Math.round(sec.exam*0.7));
+    var fresh=bank.filter(function(it){return !used[it.id];});
+    if(!fresh.length){bank.forEach(function(it){delete used[it.id];});fresh=bank;}  /* the whole bank was seen: start it again */
+    /* a mix: about 60% bank questions not seen yet, the rest bank questions seen in earlier exams */
+    var seenB=shuffle(bank.filter(function(it){return used[it.id];}));
+    var pick=shuffle(fresh).slice(0,Math.max(want-seenB.length,Math.round(want*0.6)));
+    pick=pick.concat(seenB.slice(0,want-pick.length));
+    if(pick.length<want)pick=pick.concat(shuffle(fresh.filter(function(it){return pick.indexOf(it)<0;})).slice(0,want-pick.length));
+    pick=pick.concat(shuffle(pool).slice(0,sec.exam-pick.length));
+    pick.forEach(function(it){if(MOCK[it.id])used[it.id]=1;qs.push({it:it,sec:sec.key,opts:shuffle(it.o),pick:[]});});
+  });
+  try{localStorage.setItem(MUKEY,JSON.stringify(Object.keys(used)));}catch(e){}""")
+R('var quit=txt("button","back",T("יציאה","Exit"));', 'var quit=txt("button","back",T("יציאה מהמבחן","Exit exam"));')
+# results: mock-bank questions do not touch lesson progress; every exam keeps its mistakes
+R("""    if(!q.pick.length){skipped++;wrong.push(q);return;}
+    S.last""", """    if(!q.pick.length){skipped++;wrong.push(q);return;}
+    if(MOCK[q.it.id]){if(ok){score++;by[q.sec].ok++;}else wrong.push(q);return;}
+    S.last""")
+R('var d=new Date();S.exams.push({d:d.getDate()+"/"+(d.getMonth()+1),s:score,n:n,ts:d.getTime()});',
+  'var d=new Date();S.exams.push({d:d.getDate()+"/"+(d.getMonth()+1),hm:("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2),s:score,n:n,ts:d.getTime(),w:wrong.map(function(q){return {id:q.it.id,p:q.pick.slice()};})});')
+R('T("התשובות השגויות נוספו לחזרה על טעויות.","The wrong answers were added to the mistakes review.")',
+  'T("הטעויות נשמרו בהיסטוריית המבחנים בדף הבית. טעויות בשאלות מהתרגול נוספו גם לחזרה על טעויות.","The mistakes were saved in the exam history on the home page. Mistakes in practice questions were also added to the mistakes review.")')
+R("""  wrong.forEach(function(q){
+    var w=el("div","card");
+    if(q.it.code){var pre=el("pre","code");pre.textContent=X(q.it.code);w.appendChild(pre);}
+    w.appendChild(txt("div","q",X(q.it.q)));
+    var yo=el("div","fb no",T("<b>ענית:</b>","<b>You answered:</b>"));var ys=txt("span","",q.pick.length?q.pick.map(X).join(" | "):T("לא ענית","No answer"));setDir(ys,ys.textContent);yo.appendChild(ys);w.appendChild(yo);
+    var co=el("div","fb ok",T("<b>התשובה הנכונה:</b>","<b>The right answer:</b>"));var cs=txt("span","",correctSet(q.it).map(X).join(" | "));setDir(cs,cs.textContent);co.appendChild(cs);co.appendChild(el("div","exex",X(q.it.e)));w.appendChild(co);
+    app.appendChild(w);
+  });""", """  wrong.forEach(function(q){app.appendChild(wrongCard(q.it,q.pick));});""")
+R("""function examDone(timeUp){""", """function oX(o){return EN()&&EN_MAP[o]!=null?EN_MAP[o]:o;}
+function wrongCard(it,pick){
+  var w=el("div","card");
+  if(it.code){var pre=el("pre","code");pre.textContent=X(it.code);w.appendChild(pre);}
+  w.appendChild(txt("div","q",X(it.q)));
+  var yo=el("div","fb no",T("<b>ענית:</b>","<b>You answered:</b>"));var ys=txt("span","",pick==null?T("לא נשמר (מבחן ישן)","Not saved (an older exam)"):pick.length?pick.map(oX).join(" | "):T("לא ענית","No answer"));setDir(ys,ys.textContent);yo.appendChild(ys);w.appendChild(yo);
+  var co=el("div","fb ok",T("<b>התשובה הנכונה:</b>","<b>The right answer:</b>"));var cs=txt("span","",correctSet(it).map(oX).join(" | "));setDir(cs,cs.textContent);co.appendChild(cs);co.appendChild(el("div","exex",X(it.e)));w.appendChild(co);
+  return w;
+}
+/* exams done before mistakes were kept: find them again from the answer times that exam wrote */
+function migrateExams(){
+  var ch=false;
+  S.exams.forEach(function(r){
+    if(r.w||!r.ts)return;
+    var w=[];for(var id in S.seen){var t=S.seen[id];if(t<=r.ts&&r.ts-t<5000&&S.last[id]===0&&ITEMS[id])w.push({id:id,p:null});}
+    if(w.length){r.w=w;ch=true;}
+  });
+  if(ch)save();
+}
+function examReview(ix){
+  var r=S.exams[ix];if(!r){home();return;}
+  ttsStop();view="examrev";clearApp();window.scrollTo(0,0);
+  var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=home;top.appendChild(bk);app.appendChild(top);
+  var c=el("div","card center");
+  c.appendChild(txt("h2","",T("מבחן ","Exam ")+r.d+(r.hm?" · "+r.hm:"")));
+  c.appendChild(txt("div","big",r.s+"/"+r.n));
+  var nw=r.w?r.w.length:0;
+  c.appendChild(txt("p","muted",(r.s>=Math.ceil(r.n*0.72)?T("עברת","Passed"):T("לא עברת","Not passed"))+" · "+Math.round(r.s/r.n*100)+"% · "+nw+T(" טעויות"," mistakes")));
+  app.appendChild(c);
+  var shown=0;(r.w||[]).forEach(function(m){var it=exItem(m.id);if(!it)return;shown++;app.appendChild(wrongCard(it,m.p));});
+  if(!shown)app.appendChild(txt("p","muted",T("לא נשמרו טעויות למבחן הזה.","No mistakes were saved for this exam.")));
+  else if(r.n-r.s>shown)app.appendChild(txt("p","muted",T("מוצגות "+shown+" טעויות. שאלות שדילגת עליהן במבחן ישן לא נשמרו.","Showing "+shown+" mistakes. Skipped questions in an older exam were not saved.")));
+  var acts=el("div","actions");var hb=txt("button","btn",T("חזרה לדף הבית","Back to home"));hb.onclick=home;acts.appendChild(hb);app.appendChild(acts);
+  screenAt=Date.now();
+}
+/* a calm screen before the exam: what is coming, a few tips, then start */
+function examIntro(){
+  ttsStop();view="examintro";clearApp();window.scrollTo(0,0);
+  var top=el("div","topline");var bk=txt("button","back",T("חזרה","Back"));bk.onclick=home;top.appendChild(bk);app.appendChild(top);
+  var c=el("div","card");
+  c.appendChild(txt("h2","",T("מבחן מדמה: לפני שמתחילים","Mock exam: before you start")));
+  c.appendChild(txt("p","muted",T("קח רגע. השעון מתחיל רק כשתלחץ על התחלה.","Take a moment. The clock starts only when you tap start.")));
+  function part(h,items,ordered){
+    var s=el("div","exintro");s.appendChild(txt("h3","",h));
+    var l=el(ordered?"ol":"ul","");items.forEach(function(t){l.appendChild(txt("li","",t));});s.appendChild(l);c.appendChild(s);
+  }
+  part(T("איך המבחן בנוי","How the exam is built"),[
+    T("42 שאלות, 65 דקות, כמו ב-PCAP האמיתי.","42 questions, 65 minutes, like the real PCAP."),
+    T("צריך 31 תשובות נכונות כדי לעבור (72%).","You need 31 right answers to pass (72%)."),
+    T("רוב השאלות ממאגר שמיועד רק למבחן, וחלק מהתרגול שלך.","Most questions come from a bank used only for the exam, and some from your practice."),
+    T("אין רמזים. התשובות וההסברים מוצגים רק בסוף.","No hints. The answers and explanations are shown only at the end.")]);
+  part(T("טיפים לזמן המבחן","Tips for the exam"),[
+    T("קצב: בערך דקה וחצי לשאלה. אחרי 32 דקות כדאי להיות בערך בשאלה 21.","Pace: about a minute and a half per question. After 32 minutes, aim to be at about question 21."),
+    T("שאלת קוד: עבור שורה אחרי שורה, וכתוב לעצמך את ערכי המשתנים, כמו דיבוג ב-C.","Code question: go line by line and write down the variable values, like debugging in C."),
+    T("\\"בחר שתיים\\": הכפתור \\"הבא\\" נפתח רק אחרי שתי בחירות.","\\"Select two\\": the Next button opens only after two picks."),
+    T("נתקעת? בחר את התשובה הכי סבירה והמשך. אין קנס על טעות, ואפשר לחזור עם \\"שאלה קודמת\\".","Stuck? Pick the most likely answer and move on. There is no penalty for a wrong answer, and you can go back with \\"Previous question\\"."),
+    T("כפתור EN מציג את השאלה באנגלית, כמו במבחן האמיתי.","The EN button shows the question in English, like the real exam.")],true);
+  part(T("רגע לפני","Just before"),[
+    T("3 נשימות עמוקות ואיטיות.","3 deep, slow breaths."),
+    T("טלפון על שקט, כוס מים ליד.","Phone on silent, a glass of water nearby."),
+    T("65 דקות פנויות, בלי הפרעות.","65 free minutes, with no interruptions.")]);
+  app.appendChild(c);
+  var acts=el("div","actions");
+  var go=txt("button","btn",T("להתחיל מבחן מדמה","Start the mock exam"));go.onclick=function(){if(tooSoon())return;startExam();};acts.appendChild(go);
+  var back=txt("button","btn ghost",T("חזרה לדף הקודם","Back to the previous page"));back.onclick=home;acts.appendChild(back);
+  var ex=txt("button","btn ghost",T("יציאה מהמבחן","Exit exam"));ex.onclick=home;acts.appendChild(ex);
+  app.appendChild(acts);
+  screenAt=Date.now();
+}
+function examDone(timeUp){""")
+# home card: start goes through the intro; full history with mistakes
+R('T("לחץ שוב: המבחן הפתוח יימחק","Tap again: the open exam will be deleted"),startExam);}:startExam;ex.appendChild(eb);',
+  'T("לחץ שוב: המבחן הפתוח יימחק","Tap again: the open exam will be deleted"),examIntro);}:examIntro;ex.appendChild(eb);')
+R("""    var h=el("div");h.style.marginTop="10px";
+    S.exams.slice(-3).reverse().forEach(function(rr){
+      h.appendChild(txt("div","muted",rr.d+": "+rr.s+"/"+rr.n+" ("+Math.round(rr.s/rr.n*100)+"%) "+(rr.s>=Math.ceil(rr.n*0.72)?T("עברת","passed"):T("לא עברת","not passed"))));
+    });
+    ex.appendChild(h);""", """    migrateExams();
+    ex.appendChild(txt("h3","exh",T("כל המבחנים שעשית (","All your exams (")+S.exams.length+")"));
+    var h=el("div","exhist");
+    S.exams.map(function(rr,i){return i;}).reverse().forEach(function(i){
+      var rr=S.exams[i],pass=rr.s>=Math.ceil(rr.n*0.72),row=el("div","exrow");
+      var info=el("div","exinfo");
+      info.appendChild(txt("span","exd",rr.d+(rr.hm?" · "+rr.hm:"")));
+      info.appendChild(txt("span","pill"+(pass?" done":""),rr.s+"/"+rr.n+" · "+Math.round(rr.s/rr.n*100)+"% · "+(pass?T("עברת","passed"):T("לא עברת","not passed"))));
+      row.appendChild(info);
+      var nw=rr.w?rr.w.length:0;
+      var wb=txt("button","btn ghost exw",nw?T("הטעויות (","Mistakes (")+nw+")":T("אין טעויות שמורות","No saved mistakes"));wb.disabled=!nw;wb.onclick=function(){examReview(i);};
+      row.appendChild(wb);h.appendChild(row);
+    });
+    ex.appendChild(h);""")
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)

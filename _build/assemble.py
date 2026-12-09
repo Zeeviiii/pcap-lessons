@@ -4,6 +4,11 @@ RECORDED_V2 = {'oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 't
 import json, re
 
 CSS = r'''
+.exh{font-size:1rem;margin:14px 0 6px}.exhist{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.exrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px}
+.exinfo{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0}.exd{font-weight:700}.exw{padding:6px 12px;font-size:.9rem}
+.exintro{margin-top:14px}.exintro h3{margin:0 0 6px;font-size:1.05rem}.exintro ul,.exintro ol{margin:0;padding-inline-start:22px;line-height:1.7}
+
 /* English interface: the page reads left to right */
 html[dir="ltr"] body{direction:ltr}
 .lesson{text-align:start}
@@ -133,6 +138,23 @@ def fix_data(line):
             except Exception as _e:
                 print('aw skip', L['id'], _e)
     assert seen == set(INTROS), set(INTROS) - seen
+    # mock-exam-only questions (verified by running them), with their English stems and options
+    import importlib, mock_bank, mock_en
+    importlib.reload(mock_bank)
+    assert set(mock_en.E) == {x['id'] for x in mock_bank.B}
+    D['mock'] = []
+    for it in mock_bank.B:
+        m = {'id': it['id'], 'sec': it['sec'], 'q': it['q'], 'o': it['o'], 'e': it['e']}
+        if it['code']: m['code'] = it['code']
+        if it['k'] > 1: m['k'] = it['k']
+        if it['en']: D['tr']['q'][it['q']] = it['en']
+        assert it['q'] in D['tr']['q'], it['id']
+        if it['oen']:
+            for he, en in zip(it['o'], it['oen']):
+                if he != en: D['tr']['o'][he] = en; enmap[he] = en
+        enmap.setdefault(it['q'], D['tr']['q'][it['q']])
+        enmap[it['e']] = mock_en.E[it['id']]
+        D['mock'].append(m)
     return pre + json.dumps(D, ensure_ascii=False).replace('</', '<\\/') + ';'
 
 
