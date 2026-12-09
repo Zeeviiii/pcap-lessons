@@ -783,11 +783,20 @@ function examIntro(){
     T("צריך 31 תשובות נכונות כדי לעבור (72%).","You need 31 right answers to pass (72%)."),
     T("רוב השאלות ממאגר שמיועד רק למבחן, וחלק מהתרגול שלך.","Most questions come from a bank used only for the exam, and some from your practice."),
     T("אין רמזים. התשובות וההסברים מוצגים רק בסוף.","No hints. The answers and explanations are shown only at the end.")]);
+  part(T("איך עובדים במבחן","How the exam works"),[
+    T("\\"הבא\\" עובר לשאלה הבאה. בלי תשובה הכפתור הופך ל\\"דלג לשאלה הבאה\\", ואפשר לחזור אליה אחר כך.","\\"Next\\" goes to the next question. With no answer it becomes \\"Skip to the next question\\", and you can come back later."),
+    T("\\"בחר שתיים\\": צריך לבחור בדיוק 2 תשובות. עם תשובה אחת בלבד הכפתור כתוב \\"בחר 2 תשובות\\".","\\"Select two\\": pick exactly 2 answers. With only one, the button says \\"Pick 2 answers\\"."),
+    T("⚑ \\"לסמן לחזרה אחר כך\\": שאלה שאתה לא בטוח בה. היא תופיע בכתום במסך הסקירה.","⚑ \\"Mark to come back later\\": a question you are not sure about. It shows in orange on the review screen."),
+    T("\\"כל השאלות\\" פותח מסך עם 42 מספרים: ירוק = ענית, כתום = סימנת, מקווקו = עוד לא ענית. לחיצה על מספר מחזירה לשאלה.","\\"All questions\\" opens a screen with 42 numbers: green = answered, orange = marked, dashed = not answered yet. Tap a number to go to that question."),
+    T("מד הקצב מתחת לשעון: ירוק = בקצב טוב, כתום או אדום = כדאי להאיץ.","The pace meter under the clock: green = good pace, orange or red = speed up."),
+    T("לסיום: בשאלה 42 \\"לסקירה ולסיום\\", ושם \\"סיום מבחן\\". הכפתור תמיד שואל \\"בטוח שסיימת?\\", ורק לחיצה שנייה מסיימת.","To finish: on question 42 tap \\"To the review and finish\\", then \\"Finish the exam\\". It always asks \\"Sure you are done?\\", and only a second tap finishes."),
+    T("סגרת את האתר באמצע? המבחן נשמר. בדף הבית לוחצים \\"להמשיך את המבחן הפתוח\\". השעון ממשיך לרוץ גם כשהאתר סגור.","Closed the site in the middle? The exam is saved. On the home page tap \\"Continue the open exam\\". The clock keeps running while the site is closed."),
+    T("\\"יציאה מהמבחן\\" (למעלה) מוחקת את המבחן הפתוח, אחרי אישור בלחיצה שנייה.","\\"Exit exam\\" (at the top) deletes the open exam, after a second tap to confirm.")],true);
   part(T("טיפים לזמן המבחן","Tips for the exam"),[
     T("קצב: בערך דקה וחצי לשאלה. אחרי 32 דקות כדאי להיות בערך בשאלה 21.","Pace: about a minute and a half per question. After 32 minutes, aim to be at about question 21."),
     T("שאלת קוד: עבור שורה אחרי שורה, וכתוב לעצמך את ערכי המשתנים, כמו דיבוג ב-C.","Code question: go line by line and write down the variable values, like debugging in C."),
-    T("\\"בחר שתיים\\": הכפתור \\"הבא\\" נפתח רק אחרי שתי בחירות.","\\"Select two\\": the Next button opens only after two picks."),
-    T("נתקעת? בחר את התשובה הכי סבירה והמשך. אין קנס על טעות, ואפשר לחזור עם \\"שאלה קודמת\\".","Stuck? Pick the most likely answer and move on. There is no penalty for a wrong answer, and you can go back with \\"Previous question\\"."),
+    T("נתקעת? דלג או סמן ⚑ והמשך. אל תתקע על שאלה אחת. בסוף חוזרים לשאלות הפתוחות.","Stuck? Skip or mark ⚑ and move on. Do not get stuck on one question. At the end, go back to the open ones."),
+    T("לפני הסיום ענה על הכול: אין קנס על טעות, ושאלה בלי תשובה היא תמיד טעות.","Before finishing, answer everything: there is no penalty for a wrong answer, and a question with no answer is always wrong."),
     T("כפתור EN מציג את השאלה באנגלית, כמו במבחן האמיתי.","The EN button shows the question in English, like the real exam.")],true);
   part(T("רגע לפני","Just before"),[
     T("3 נשימות עמוקות ואיטיות.","3 deep, slow breaths."),
