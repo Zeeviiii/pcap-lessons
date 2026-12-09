@@ -824,5 +824,22 @@ R("""    var h=el("div");h.style.marginTop="10px";
     });
     ex.appendChild(h);""")
 
+# ---------- mock exam: start time, end time and duration ----------
+R('localStorage.setItem(EXKEY,JSON.stringify({end:examState.end,i:examState.i,',
+  'localStorage.setItem(EXKEY,JSON.stringify({end:examState.end,st:examState.st,i:examState.i,')
+R('return {qs:qs,i:Math.min(Math.max(0,x.i|0),qs.length-1),end:x.end};',
+  'return {qs:qs,i:Math.min(Math.max(0,x.i|0),qs.length-1),end:x.end,st:typeof x.st==="number"?x.st:0};')
+R('examState={qs:shuffle(qs),i:0,end:Date.now()+65*60*1000};',
+  'examState={qs:shuffle(qs),i:0,end:Date.now()+65*60*1000,st:Date.now()};')
+R('    if(typeof e.hm==="string")r.hm=e.hm.slice(0,5);',
+  '    if(typeof e.hm==="string")r.hm=e.hm.slice(0,5);\n    if(typeof e.hs==="string")r.hs=e.hs.slice(0,5);\n    if(typeof e.du==="number"&&e.du>=0&&e.du<1000)r.du=Math.round(e.du);')
+R('var d=new Date();S.exams.push({d:d.getDate()+"/"+(d.getMonth()+1),hm:("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2),',
+  'var d=new Date(),hhmm=function(t){return ("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);},xr={};\n  if(E.st){xr.hs=hhmm(new Date(E.st));xr.du=Math.max(1,Math.round((d.getTime()-E.st)/60000));}\n  S.exams.push({hs:xr.hs,du:xr.du,d:d.getDate()+"/"+(d.getMonth()+1),hm:hhmm(d),')
+# shown as: date · start-end · N minutes (older exams: end time from when they were saved)
+R('function oX(o){',
+  'function exWhen(r){\n  var end=r.hm;if(!end&&r.ts){var t=new Date(r.ts);end=("0"+t.getHours()).slice(-2)+":"+("0"+t.getMinutes()).slice(-2);}\n  var s=exDate({d:r.d});\n  if(r.hs)s+=" · "+T("התחלה ","start ")+r.hs;if(end)s+=" · "+T("סיום ","end ")+end;\n  if(r.du)s+=" · "+r.du+T(" דק׳"," min");\n  return s;\n}\nfunction oX(o){')
+R('T("מבחן ","Exam ")+exDate(r)', 'T("מבחן ","Exam ")+exWhen(r)')
+R('txt("span","exd",exDate(rr))', 'txt("span","exd",exWhen(rr))')
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)
