@@ -4,7 +4,8 @@ RECORDED_V2 = {'oop1', 'oop2', 'adv1', 'adv3', 'adv2', 'io1', 'io2', 'test1', 't
 import json, re
 
 CSS = r'''
-.brow .pill{white-space:normal;text-align:center;max-width:62%}
+.brow>span:first-child{min-width:0;flex:1 1 auto}.brow .pill{white-space:nowrap;flex:0 0 auto}
+@media (max-width:359px){.brow .pill{white-space:normal;flex-shrink:1;text-align:center;max-width:62%}}
 
 .pace{font-size:.88rem;font-weight:700;margin:2px 0 6px;padding:4px 10px;border-radius:8px;display:inline-block}
 .pace.ok{background:var(--ok-bg);color:var(--ok-ink)}.pace.mid{background:var(--hint-bg);color:var(--hint)}.pace.late{background:var(--bad-bg);color:var(--bad-ink)}
