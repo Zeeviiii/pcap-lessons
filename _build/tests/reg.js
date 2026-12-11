@@ -37,7 +37,7 @@ await p3.evaluate(()=>{favToggle('oop3',true);home();const rs=[...document.query
 ok(await p3.evaluate(()=>EN()&&favList().indexOf('oop3')>=0&&totalDone()===0),'reset keeps language and stars, clears progress');
 // backup site: language kept in its own storage across reloads
 await p1.close();await p2.close();await p3.close();
-const g=await ctx.newPage();g.on('pageerror',e=>errs.push(e.message));/* a fixed weekday clock: review pauses on Shabbat, so the flows test must not depend on today */await g.clock.install({time:new Date(2026,11,10,12,0)});await g.goto('http://localhost:8766/');await g.waitForTimeout(500);
+const g=await ctx.newPage();g.on('pageerror',e=>errs.push(e.message));await g.goto('http://localhost:8766/');await g.waitForTimeout(500);
 await g.evaluate(()=>localStorage.clear());await g.reload();await g.waitForTimeout(500);
 await g.click('.uilang');await g.reload();await g.waitForTimeout(500);ok(await g.evaluate(()=>EN()),'backup site remembers English after reopening');
 // merging an older code without a language does not change it
@@ -54,7 +54,7 @@ const r=await g.evaluate(()=>{const o=[];
   openLesson(4,0,true);screenAt=0;const it=seq[0];const wrong=[...document.querySelectorAll('.opt')].find(x=>correctSet(it).indexOf(x.dataset.v)<0);wrong.click();
   o.push(S.bad[it.id]===true);screenAt=0;document.querySelector('.actions .btn.alt').click();o.push(!!document.querySelector('.hintbox'));
   [...document.querySelectorAll('.opt')].find(x=>correctSet(it).indexOf(x.dataset.v)>=0).click();o.push(isDone(it.id)&&/נכון/.test(document.body.innerText));
-  home();o.push(/חזרה על טעויות/.test(document.body.innerText));openReview();o.push(view==='step');
+  home();o.push(/חזרה על טעויות/.test(document.body.innerText));/* review pauses on Shabbat; this flow must not depend on today (shabbat.js tests the clock) */const _sh=window.inShabbat;window.inShabbat=function(){return false;};openReview();window.inShabbat=_sh;o.push(view==='step');
   startExam();o.push(view==='exam'&&!!document.querySelector('.back.lang'));examDone();o.push(view==='result');
   openDaily();o.push(seq.length===5);
   for(const k in ITEMS)S.mast[k]=5;S.bad={};home();o.push(/ארכיון/.test(document.body.innerText));archive();o.push(document.querySelectorAll('.archq').length===360);
