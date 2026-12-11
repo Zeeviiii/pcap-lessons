@@ -1080,5 +1080,11 @@ R(r'''nw?T("טעויות (","Mistakes (")+nw+")":T("אין טעויות","No mis
 # finishing always asks once more, also when every question is answered
 R(r'''    else examDone();};''', r'''    else confirmTap(fin,T("בטוח שסיימת? לחץ שוב לסיום","Sure you are done? Tap again to finish"),function(){examDone();});};''')
 
+# ---------- next review time: never a time in the past; on Shabbat it is when Shabbat ends ----------
+R(r"""  var t=Infinity;badItems().forEach(function(it){var r=S.rev[it.id];if(r&&afterShabbat(r.due)<t)t=afterShabbat(r.due);});
+  if(t===Infinity)return "";""", r"""  var t=Infinity,nowT=Date.now();badItems().forEach(function(it){var r=S.rev[it.id];if(!r)return;var a=afterShabbat(Math.max(r.due,nowT));if(a<t)t=a;});
+  if(t===Infinity)return "";
+  if(inShabbat()){var e=new Date(t);return T("במוצאי שבת ב-","after Shabbat at ")+("0"+e.getHours()).slice(-2)+":"+("0"+e.getMinutes()).slice(-2);}""")
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)
