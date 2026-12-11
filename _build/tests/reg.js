@@ -54,7 +54,7 @@ const r=await g.evaluate(()=>{const o=[];
   openLesson(4,0,true);screenAt=0;const it=seq[0];const wrong=[...document.querySelectorAll('.opt')].find(x=>correctSet(it).indexOf(x.dataset.v)<0);wrong.click();
   o.push(S.bad[it.id]===true);screenAt=0;document.querySelector('.actions .btn.alt').click();o.push(!!document.querySelector('.hintbox'));
   [...document.querySelectorAll('.opt')].find(x=>correctSet(it).indexOf(x.dataset.v)>=0).click();o.push(isDone(it.id)&&/נכון/.test(document.body.innerText));
-  home();o.push(/חזרה על טעויות/.test(document.body.innerText));/* review pauses on Shabbat; this flow must not depend on today (shabbat.js tests the clock) */const _sh=window.inShabbat;window.inShabbat=function(){return false;};openReview();window.inShabbat=_sh;o.push(view==='step');
+  home();o.push(/חזרה על טעויות/.test(document.body.innerText));/* review pauses on Shabbat; this flow must not depend on today (shabbat.js tests the clock) */const _now=Date.now,_d=new Date();_d.setDate(_d.getDate()+((8-_d.getDay())%7||7));_d.setHours(12,0,0,0);Date.now=function(){return _d.getTime();};openReview();Date.now=_now;o.push(view==='step');
   startExam();o.push(view==='exam'&&!!document.querySelector('.back.lang'));examDone();o.push(view==='result');
   openDaily();o.push(seq.length===5);
   for(const k in ITEMS)S.mast[k]=5;S.bad={};home();o.push(/ארכיון/.test(document.body.innerText));archive();o.push(document.querySelectorAll('.archq').length===360);
