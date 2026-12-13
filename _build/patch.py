@@ -1086,5 +1086,23 @@ R(r"""  var t=Infinity;badItems().forEach(function(it){var r=S.rev[it.id];if(r&&
   if(t===Infinity)return "";
   if(inShabbat()){var e=new Date(t);return T("במוצאי שבת ב-","after Shabbat at ")+("0"+e.getHours()).slice(-2)+":"+("0"+e.getMinutes()).slice(-2);}""")
 
+
+# ---------- archive search: "lesson 9" / "שיעור 9" finds that lesson's questions; lesson titles are searchable ----------
+R("""  function hay(it){return [X(it.q),X(it.code||""),plain(X(it.e)),plain(X(it.c||"")),it.o.map(X).join(" ")].join(" ").toLowerCase();}""",
+  """  function hay(it,L,withName){return [X(it.q),X(it.code||""),plain(X(it.e)),plain(X(it.c||"")),it.o.map(X).join(" "),withName?lessonName(L):""].join(" ").toLowerCase();}""")
+R("""    var q=ARCH.q.trim().toLowerCase(),shown=0;host.innerHTML="";
+    LESSONS.forEach(function(L){
+      var its=L.items.filter(function(it){return isMastered(it.id)&&(!q||hay(it).indexOf(q)>=0);});""",
+  """    var q=ARCH.q.trim().toLowerCase(),shown=0;host.innerHTML="";
+    /* "lesson 9" / "שיעור 9" (optionally followed by more words) = exactly that lesson; digits only = plain text search */
+    var ln=null,rest=q,lm=q.match(/^(?:שיעור|lesson)\\s*(\\d+)\\s*(.*)$/);
+    if(lm){ln=+lm[1];rest=lm[2];}
+    var withName=!/^\\d+$/.test(q);
+    LESSONS.forEach(function(L){
+      if(ln!==null&&(L.practice||L.n!==ln))return;
+      var its=L.items.filter(function(it){return isMastered(it.id)&&(!rest||hay(it,L,withName).indexOf(rest)>=0);});""")
+R("""sb.placeholder=T("חיפוש: מילה מהשאלה, מהקוד או מההסבר","Search: a word from the question, the code or the explanation");""",
+  """sb.placeholder=T("חיפוש: מילה, או למשל: שיעור 9","Search: a word, or for example: lesson 9");""")
+
 open('/home/claude/work/code2.js', 'w', encoding='utf-8').write(src)
 print('ok', count)
